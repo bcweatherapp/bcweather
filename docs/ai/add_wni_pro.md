@@ -47,7 +47,7 @@ BC気象アプリは、まず **公開地図（積雪深・雨雪レーダー）
 - 持っている：ユーザー名を教えてもらう。
 
 ### P2. 自分用の非公開リポジトリを作る
-- 開くリンク：`https://github.com/amazakebeer/bc-weather/generate`
+- 開くリンク：`https://github.com/bcweatherapp/bcweather/generate`
 - 画面での操作：
   - **Owner**：自分のユーザー名
   - **Repository name**：`bc-weather-maps`

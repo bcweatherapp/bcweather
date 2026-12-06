@@ -52,7 +52,7 @@ Museは、利用者から次の言葉で頼まれたら、この手順に従い�
 
 ## 1. 初回の準備
 
-1. 作業環境で `git clone https://github.com/amazakebeer/bc-weather bcapp/repo` を実行して、このリポジトリの一式を取得する（1Aの1と同じ）。
+1. 作業環境で `git clone https://github.com/bcweatherapp/bcweather bcapp/repo` を実行して、このリポジトリの一式を取得する（1Aの1と同じ）。
 2. 作業フォルダ `bcapp/` を作り、その中に次を作る。
    - `bcapp/repo/` … リポジトリの一式
    - `bcapp/work/` … 毎回の作業場所（毎回作り直す）
@@ -75,7 +75,7 @@ Museは、利用者から次の言葉で頼まれたら、この手順に従い�
 
 利用者の短い依頼1つで、最後まで完成させるための手順です。**途中で利用者に確認しない。** Pro天気図を使う場合は、利用者が事前に準備（docs/ai/wni_pro_maps.md の2。GitHubと鍵の預け入れ）を済ませている前提です。
 
-1. **ファイルの取得**：作業環境で `git clone https://github.com/amazakebeer/bc-weather bcapp/repo` を実行して、このリポジトリの全ファイルを取得する（ブラウザやPDFからは取り出さない）。取得したら `VERSION` の中身（版）を読み、報告に書く。
+1. **ファイルの取得**：作業環境で `git clone https://github.com/bcweatherapp/bcweather bcapp/repo` を実行して、このリポジトリの全ファイルを取得する（ブラウザやPDFからは取り出さない）。取得したら `VERSION` の中身（版）を読み、報告に書く。
 2. **初回の準備**：「1. 初回の準備」の2〜4を行う。
 3. **任意機能の有効化**：
    - 見立ては初期状態で有効（`mitate.enabled` が true）。依頼文に「見立ては使わない」とあれば false にする。
@@ -254,7 +254,7 @@ Museは、利用者から次の言葉で頼まれたら、この手順に従い�
 
 配布ページが新しい版になったときに、利用者のデータと設定を残したまま、プログラムだけを入れ替えます。
 
-1. `bcapp/repo/` で `git pull` を実行して、最新の版に入れ替える（`bcapp/repo/` が無ければ `git clone https://github.com/amazakebeer/bc-weather bcapp/repo`）。
+1. `bcapp/repo/` で `git pull` を実行して、最新の版に入れ替える（`bcapp/repo/` が無ければ `git clone https://github.com/bcweatherapp/bcweather bcapp/repo`）。
 2. **`bcapp/state/` と `bcapp/site/` は消さない**（地点の設定、同意の記録、これまでのデータ）。
 3. `repo/config/options.json` に、`state/options.json` にない項目が増えていたら、その項目だけを初期値（無効）で `state/options.json` に足す。既存の項目と同意の記録は変えない。
 4. 「2. 更新」を行い、**同じwebアプリのリンクに上書きして**公開する。
