@@ -18,7 +18,7 @@
   - **ウェザーニュースProの天気図**：有料会員とGitHubアカウントが必要。自分の非公開リポジトリ（このリポジトリの「Use this template」で作る）の自動処理で取得します（`docs/wni_pro_maps.md`）。同意した人だけが使えます。
 
 ### 始め方
-1. 自分のMuseに、「このリポジトリ（URL）の `docs/procedure_muse.md` に従って、私用のBC気象アプリを作って」と頼みます。
+1. 自分のMuseの新しいチャットに、`docs/start_here.md` の「始め方」のプロンプトを貼ります。Museが、必要な準備を1つずつ案内し、最後にアプリを作ります（`docs/setup_walkthrough.md`）。
 2. 地点はサンプルの2地点（八方池、谷川岳 肩の小屋）で始まります。「◯◯を地点に追加して」と頼むと追加できます（`docs/add_site.md`）。
 3. 以後は「更新して」「見立てて」「オフライン用も」などと頼みます（`docs/procedure_muse.md` の最初の表）。
 
@@ -41,6 +41,7 @@ docs/add_site.md        地点の追加の手順
 docs/criteria.md        計算式と判定基準
 docs/parity.md          作者のアプリとの機能の一覧と点検表
 docs/start_here.md      利用者向けのやさしい説明と始め方
+docs/setup_walkthrough.md  Museが準備を1つずつ案内する手順
 docs/wni_pro_maps.md    ウェザーニュースProの天気図のしくみと取得手順
 ```
 

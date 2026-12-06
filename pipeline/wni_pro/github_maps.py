@@ -10,6 +10,7 @@ GitHub側：利用者の非公開リポジトリで .github/workflows/fetch-maps
 使い方：
   python3 github_maps.py <展開先フォルダ>            起動→待つ→受け取る（mode full）
   python3 github_maps.py <展開先フォルダ> --latest   起動せず、最後に成功した実行の結果だけ受け取る
+  python3 github_maps.py <展開先フォルダ> --test     試し（mode test：ログインと1枚だけ）。準備の確認に使う
 終了コード：0 成功／1 失敗／2 画像による確認（CAPTCHA）で止まった（やり直さない）
 """
 import io, json, os, sys, time, zipfile
@@ -20,6 +21,7 @@ if len(sys.argv) < 2:
     sys.exit(__doc__)
 OUT = sys.argv[1]
 LATEST = "--latest" in sys.argv
+MODE = "test" if "--test" in sys.argv else "full"
 TOKEN, REPO = os.environ.get("GITHUB_TOKEN"), os.environ.get("GH_REPO")
 if not TOKEN or not REPO:
     sys.exit("環境変数 GITHUB_TOKEN と GH_REPO が必要です（docs/wni_pro_maps.md の準備）")
@@ -38,7 +40,7 @@ def j(r):
 def dispatch_and_wait():
     started = datetime.now(timezone.utc)
     ref = j(S.get(API)).get("default_branch", "main")
-    r = S.post(f"{API}/actions/workflows/{WF}/dispatches", json={"ref": ref, "inputs": {"mode": "full"}})
+    r = S.post(f"{API}/actions/workflows/{WF}/dispatches", json={"ref": ref, "inputs": {"mode": MODE}})
     if r.status_code != 204:
         raise SystemExit(f"起動できませんでした {r.status_code}: {r.text[:200]}")
     run = None
@@ -92,6 +94,8 @@ m = json.load(open(mf))
 by = {}
 for f in m.get("files", []):
     by[f"{f['model']}/{f['element']}"] = by.get(f"{f['model']}/{f['element']}", 0) + 1
+lg = m.get("login") or {}
+print(f"ログイン {'成功' if lg.get('ok') else '失敗'}・画像による確認 {'あり' if lg.get('captcha') else 'なし'}")
 print(f"status={m.get('status')} 画像{m.get('count')}枚 zip{size//1048576}MB 実行の開始 {run.get('run_started_at')}")
 print(" ".join(f"{k}:{v}" for k, v in sorted(by.items())))
 for e in m.get("errors", []):
