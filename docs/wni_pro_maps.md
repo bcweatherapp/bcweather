@@ -15,7 +15,7 @@
 
 ## 1. しくみ（作者のアプリと同じ方法）
 
-1. 利用者本人の **非公開** GitHubリポジトリに、天気図を取る自動処理（`.github/workflows/fetch-maps.yml` と `pipeline/wni_pro/fetch-maps.mjs`）を置きます。ウェザーニュースのID・パスワードは、そのリポジトリの **Secrets** にだけ保存します（チャットやファイルには書きません）。
+1. 利用者本人の **非公開** GitHubリポジトリに、天気図を取る自動処理（`.github/workflows/fetch-maps.yml` と `pipeline/wni_pro/fetch-maps.mjs`）を置きます。ウェザーニュースのID・パスワードは、そのリポジトリの **Secrets** に保存します。
 2. 更新のたびに、Museが `pipeline/wni_pro/github_maps.py` で、その自動処理を起動します。GitHubのサーバー上の自動ブラウザがウェザーニュースProにログインし、天気図の画像を取って、画像と一覧（manifest.json）をzipにまとめます（2〜3分）。
 3. Museがそのzipを受け取り、`pipeline/maps.py` で整理して、アプリに載せます。
 
@@ -55,7 +55,7 @@ GitHubの **Settings（右上のアイコンから）→ Developer settings → 
 作った鍵（`github_pat_` で始まる文字列）は、画面を閉じると二度と表示されないので、次の2-5で預けるまで閉じないでください。
 
 ### 2-5. Museに預ける
-Museの **安全な保管の仕組み** で、次の2つを預けます（チャットには書きません）。
+Museの保管の仕組みに、次の2つを預けます。
 - `GITHUB_TOKEN`：2-4の鍵
 - `GH_REPO`：2-1のリポジトリ（例 `yourname/bc-weather-maps`）
 

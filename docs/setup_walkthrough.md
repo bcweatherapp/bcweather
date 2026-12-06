@@ -12,7 +12,6 @@
   4. 終わったら何と返せばよいか（例：「できた」）
 - 選んでもらうことがあるときは、選択肢の形で聞く。
 - できたかどうかを確かめられる手順は、Museが確かめてから次に進む（下の「確認」）。うまくいっていなければ、何が違うかを言い、同じ手順をやり直してもらう。
-- **パスワード・鍵（トークン）を、チャットに書かせない。** 入力は、それぞれのサイトの画面か、Museの安全な保管の仕組みで、利用者本人が行う。チャットに書かれてしまったら、その値を使わず、作り直しを案内する。
 - 利用者が途中でやめたいと言ったら、そこまでの状態を伝えて止める。次に「セットアップの続きをお願い」と言われたら、記録（`bcapp/state/setup.json`）から続きを案内する。
 - 利用者がつまずいたら、その画面で見えている言葉を教えてもらい、それに合わせて案内し直す。
 
@@ -72,7 +71,6 @@
 - 開くリンク：`https://github.com/{ユーザー名}/bc-weather-maps/settings/secrets/actions/new`
 - 1つ目：**Name** に `WNI_ID`、**Secret** にウェザーニュースProのログイン用メールアドレスを入れて「Add secret」
 - もう一度同じリンクを開き、2つ目：**Name** に `WNI_PASSWORD`、**Secret** にパスワードを入れて「Add secret」
-- 「ここに入れた値は、GitHubの自動処理だけが使い、誰にも（Museにも）見えません」と添える。
 
 ### S4-4. 試しに1回動かす
 - 開くリンク：`https://github.com/{ユーザー名}/bc-weather-maps/actions/workflows/fetch-maps.yml`
@@ -88,10 +86,10 @@
   - **Repository access**：`Only select repositories` を選び、`bc-weather-maps` **だけ** を選ぶ
   - **Permissions** → **Repository permissions** → **Actions** を `Read and write` にする（ほかは変えない）
   - 一番下の「Generate token」を押す
-- 表示された鍵（`github_pat_` で始まる長い文字列）は、**この画面を閉じると二度と見られない** ので、次のS4-6が終わるまで閉じないよう伝える。**チャットには貼らない** よう念を押す。
+- 表示された鍵（`github_pat_` で始まる長い文字列）は、この画面を閉じると二度と見られないので、次のS4-6が終わるまで閉じないよう伝える。
 
 ### S4-6. 鍵をMuseに預ける
-- Museの安全な保管の仕組み（安全な入力画面）を出し、利用者に次の2つを入れてもらう。
+- 次の2つを、Museの保管の仕組みに預けてもらう。
   - `GITHUB_TOKEN`：S4-5の鍵
   - `GH_REPO`：`ユーザー名/bc-weather-maps`
 - **確認**：作業環境で `python3 bcapp/repo/pipeline/wni_pro/github_maps.py bcapp/work/maps_test --test` を実行する（リポジトリをまだ取得していなければ、先に `git clone https://github.com/amazakebeer/bc-weather bcapp/repo`）。
