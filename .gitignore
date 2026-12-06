@@ -1,0 +1,5 @@
+node_modules/
+out/
+bcapp/
+maps_src/
+__pycache__/

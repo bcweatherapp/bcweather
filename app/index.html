@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BC気象</title>
+<style>
+:root{--ink:#13202B;--sub:#4A5866;--bg:#F4F6F8;--card:#fff;--line:#D5DCE3;--blue:#1F5FAF;--warn:#C2410C;--s1:#E3EDF9;--s2:#C9DCF3;--s3:#A9C6EC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;transition:transform .2s;background:var(--ink);color:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ttl{font-size:19px;font-weight:700}
+.upd{font-size:12px;color:#B9C6D2}.off{background:#D0362B;color:#fff;border-radius:4px;padding:1px 6px;font-weight:700;margin-right:2px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:42px;border-radius:8px;border:1px solid #50606E;background:transparent;color:var(--bg);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);border-color:var(--bg);font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+header .chips button{border-color:#50606E;background:transparent;color:var(--bg)}
+header .chips button[aria-pressed=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.day{min-width:58px;min-height:50px!important;border-radius:10px!important;line-height:1.25;padding:2px 8px!important}
+main{padding:10px 12px calc(96px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(19,32,43,.08)}
+.lbl{font-size:13px;font-weight:700;color:var(--sub)}
+.txt{font-size:14px;line-height:1.6}
+.note{font-size:12px;color:var(--sub);line-height:1.5}
+.sname{font-size:16px;font-weight:700}
+.sname small{font-size:12px;font-weight:500;color:var(--sub)}
+.rank{color:var(--blue)}
+.w{font-size:12px;font-weight:700;color:var(--warn);text-align:right}
+.w.none{color:var(--sub);font-weight:500}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.box{background:var(--bg);border-radius:6px;padding:4px 6px;font-size:12px;line-height:1.4}
+.box .k{color:var(--sub)}.box .v{font-size:14px;font-weight:700}
+.pt{display:grid;grid-template-columns:26px 1fr .9fr 1.15fr 1.25fr;gap:3px 6px;font-size:12px;line-height:1.4;margin-top:8px}
+.pt .h{color:var(--sub)}
+.big{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--warn);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.later{display:grid;grid-template-columns:50px 1fr;gap:2px 8px;font-size:12px;line-height:1.5}
+.sc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg text{font-family:inherit}
+table.t{border-collapse:separate;border-spacing:0;font-size:12px}
+table.t th,table.t td{padding:5px 4px;text-align:center;border-bottom:1px solid #EDF1F4;white-space:nowrap;min-width:50px}
+table.t th:first-child,table.t td:first-child{position:sticky;left:0;background:#fff;text-align:left;color:var(--sub);font-weight:500;min-width:72px;z-index:1}
+table.t thead th{font-weight:700;border-bottom:1px solid var(--line)}
+.n{background:#F2F5F8}
+.mpg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mpg button{padding:4px;border-radius:10px;border:1px solid var(--line);background:#fff;text-align:left;display:flex;flex-direction:column;gap:3px}
+.mpg button[aria-pressed=true]{border:3px solid var(--blue);padding:2px}
+.th{width:100%;aspect-ratio:1/1;border-radius:6px;background:#DCE6EF;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--sub)}
+.th img{width:100%;height:100%;object-fit:contain}
+.zm{position:relative;width:100%;aspect-ratio:1/1;border-radius:8px;background:#DCE6EF;overflow:hidden;touch-action:none}
+.zm img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+.zb{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
+.zb button{width:44px;height:44px;border-radius:22px;border:0;background:#fff;box-shadow:0 1px 3px rgba(19,32,43,.25);font-size:18px;font-weight:700}
+.tstep{display:flex;gap:6px;align-items:center}
+.tstep button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700}
+.rl{height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#mpl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:24px;line-height:24px}
+#zrun{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.mpg button{height:auto;align-self:start}
+.th img,.zm img{background:#DCE6EF}
+.mpr{flex:1;min-width:0;height:44px;padding:0 4px;accent-color:#13202B;margin:0}
+.tstep select{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;font-weight:700;text-align:center;padding:0 6px}
+nav.tabs{transition:transform .25s,opacity .25s;position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 32px));margin-left:calc(min(340px,calc(100% - 32px))/-2);z-index:6;background:rgba(16,24,32,.10);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid rgba(19,32,43,.12);border-radius:26px;box-shadow:0 2px 10px rgba(0,0,0,.08);display:grid;grid-template-columns:repeat(3,1fr);padding:4px}
+nav.tabs button{min-height:44px;border:0;background:transparent;font-size:14px;color:var(--sub);border-radius:22px}
+nav.tabs button[aria-pressed=true]{color:#fff;background:rgba(19,32,43,.55);font-weight:700}
+nav.tabs button{color:#13202B!important;text-shadow:0 0 6px rgba(255,255,255,.9)}nav.tabs button[aria-pressed=true]{color:#fff!important;text-shadow:none}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.row>.note{margin-right:2px}
+.leg{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--sub);margin-right:8px}
+.leg i{display:inline-block;width:16px;height:0;border-top:3px solid}
+.gsec{display:block;width:calc(100vw - 24px);font-size:15px;font-weight:700;padding:6px 2px 6px;color:var(--ink)}
+.minib{min-height:30px;padding:0 8px;margin-left:4px;border-radius:15px;border:1px solid var(--line);background:#fff;font-size:12px}
+.minib[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.help{display:block;width:calc(100vw - 24px);background:#fff;border-radius:12px;padding:6px 14px 10px;margin-bottom:10px;box-sizing:border-box;font-size:13px;line-height:1.65;color:var(--ink)}
+.help h4{margin:10px 0 2px;font-size:14px}.help p{margin:2px 0 6px}
+.sw{display:inline-block;min-width:18px;height:18px;line-height:16px;padding:0 6px;border:1.5px solid;border-radius:5px;font-size:11px;font-weight:700;vertical-align:-3px;box-sizing:border-box;text-align:center}
+.subc button{padding:0 9px!important;font-size:12.5px!important;min-height:36px!important}
+.nw{display:inline-block;white-space:nowrap;margin-right:10px}
+.tt{font-weight:700;font-size:13px}.tw{font-size:16px;font-weight:700;margin:2px 0 4px}
+.tv{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.7}.tv b{font-size:16px}.tv small{font-size:11px;font-weight:500;margin-left:2px;color:var(--sub)}
+.tv span span{margin-right:4px}.ti{margin-top:4px;font-size:12.5px;border-top:1px solid var(--line);padding-top:4px}
+svg.tipc{cursor:pointer}
+#tip{display:none;position:fixed;z-index:9;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 6px 24px rgba(19,32,43,.28);padding:10px 12px;font-size:13px;line-height:1.6}
+.tipx{font-size:11px;color:var(--sub);margin-top:4px;text-align:right}
+#stripSvg{-webkit-tap-highlight-color:transparent}
+#stripSvg .shp{cursor:pointer}
+.gsc{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px;overscroll-behavior-x:contain}
+.gcard{background:#fff;border-radius:12px;margin-bottom:10px;padding:8px 0 6px;box-shadow:0 1px 2px rgba(19,32,43,.08)}
+.gst{position:sticky;left:0;z-index:1}
+.gtt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;width:calc(100vw - 24px);box-sizing:border-box;font-size:14px;font-weight:700;padding:0 12px 4px;background:#fff}
+.rd{font-size:12px;font-weight:500;color:var(--ink);text-align:right;margin-left:auto;line-height:1.5}.rd b{font-size:12px}.rd i{font-style:normal}.rd .v{font-weight:700;font-size:13px;margin-right:6px}.rd .ri{display:block;color:var(--sub);font-size:11.5px}
+.gax{flex:none;background:#fff;width:34px;box-shadow:-12px 0 0 #fff}
+.gnt{display:block;width:calc(100vw - 48px);padding:2px 12px}
+a{color:var(--blue)}
+.day.past{background:#EDF1F4;color:var(--sub)}
+body.hide header{transform:translateY(-100%)}
+body.hide nav.tabs{transform:translateY(calc(100% + 24px));opacity:0}
+.ttl{font-size:16px}.hrow{min-height:20px}
+header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:8px;gap:6px}
+</style>
+</head>
+<body>
+<header>
+ <div class="hrow"><div class="ttl">BC気象</div><div class="upd" id="upd">読み込み中…</div></div>
+ <div id="hsub"></div>
+</header>
+<main id="main"><div class="card note">読み込み中…</div></main>
+<div id="tip" role="dialog" onclick="this.style.display='none';document.querySelectorAll('.xh').forEach(x=>x.remove())"></div>
+<nav class="tabs" id="tabs">
+ <button data-t="sum" aria-pressed="true">要約</button><button data-t="num" aria-pressed="false">予報・過去</button><button data-t="map" aria-pressed="false">天気図</button>
+</nav>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=3600,DAY=86400,JST=9*H;
+const WX={0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'霧雨',53:'霧雨',55:'霧雨',56:'着氷性の霧雨',57:'着氷性の霧雨',61:'雨',63:'雨',65:'強い雨',66:'着氷性の雨',67:'着氷性の雨',71:'弱い雪',73:'雪',75:'強い雪',77:'霧雪',80:'にわか雨',81:'にわか雨',82:'強いにわか雨',85:'にわか雪',86:'強いにわか雪',95:'雷雨',96:'雷雨',99:'雷雨'};
+const MODELS=[['jma','気象庁','#006B78',''],['ecmwf','ECMWF','#AE4C10',''],['gfs','GFS','#7044A5','']];const ACTC='#2E3A44';
+const DIR=d=>d==null?'':['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'][Math.round(((d%360)+360)%360/22.5)%16];
+// 日付の区切り：朝6時〜翌朝6時を1日とする（日本時間）
+const dayKey=t=>{const d=new Date((t-6*H+JST)*1000);return d.toISOString().slice(0,10);};
+const dayStart=k=>Date.parse(k+'T06:00:00+09:00')/1000;
+const PER=[['朝',6,10],['昼',10,15],['夜',15,30]];
+const fmtD=k=>{const d=new Date(k+'T12:00:00+09:00');return `${d.getMonth()+1}/${d.getDate()}`;};
+const wdy=k=>'日月火水木金土'[new Date(k+'T12:00:00+09:00').getDay()];
+const hm=t=>{const d=new Date(t*1000);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
+const hh=t=>new Date(t*1000).getHours();
+
+// ---- データの読み込み（index.json＋回ごとの実績 arc＋最新回の予報 fc。.txt は gzip＋base64）
+const unGz=async t=>{const b=Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0));const s=new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(s).text());};
+// データはページと同じ場所のファイルから読む。ページにデータを埋め込む場合は、この script より前に
+// window.__FILES={"index.json":{…},"arc/202612060600.txt":"…",…} を置く（.txt は文字列のまま、.json は中身）
+const EMB=window.__FILES||null;
+const J=f=>EMB?(f in EMB?Promise.resolve(EMB[f]).then(v=>/\.txt$/.test(f)?unGz(v):(typeof v==='string'?JSON.parse(v):v)):Promise.reject(new Error(f+' 404'))):fetch(f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return /\.txt$/.test(f)?r.text().then(unGz):r.json();});
+const mergeP=lists=>{const m=new Map();lists.forEach(l=>(l||[]).forEach(q=>m.set(q[0],q[1])));return [...m.entries()].sort((a,b)=>a[0]-b[0]);};
+let D=null,MIT=null,HIST=null,MP=null;
+async function load(){
+ const ix=await J('index.json');const runs=ix.runs||[];const last=runs[runs.length-1];
+ const nowS=Date.parse(last.fetched_at)/1000;
+ const use=runs.filter(r=>r.arc&&Date.parse(r.fetched_at)/1000>=nowS-16*DAY);
+ const arcs=(await Promise.all(use.map(r=>J(r.arc).catch(()=>null)))).filter(Boolean);
+ const lf=[...runs].reverse().find(r=>r.fc);const fc=lf?await J(lf.fc):{sites:{},init:{}};
+ const nowH=Math.floor(nowS/H)*H;
+ const d={now:nowS,nowH,fetched_at:last.fetched_at,init:fc.init||{},sites:{},order:Object.keys(ix.sites),sources:ix.sources||[]};
+ Object.entries(ix.sites).forEach(([k,s])=>{const f=fc.sites[k]||{};
+  const mk=(part,fp)=>{const out={},keys=new Set(Object.keys(fp||{}));arcs.forEach(a=>Object.keys((a.sites[k]||{})[part]||{}).forEach(v=>keys.add(v)));
+   keys.forEach(v=>{const sv=Object.assign({},(fp||{})[v]||{});const act=mergeP(arcs.map(a=>((a.sites[k]||{})[part]||{})[v]));
+    const jf=(sv.jma||[]).filter(q=>q[0]>nowH);
+    const o={actual:act.concat((sv.jma||[]).filter(q=>q[0]<=nowH)).filter(q=>q[0]<=nowH&&q[1]!=null)};
+    o.jma=jf;['ecmwf','gfs'].forEach(m=>{o[m]=(sv[m]||[]).filter(q=>q[0]>nowH);});
+    Object.keys(o).forEach(m=>{if(!o[m].some(q=>q[1]!=null))delete o[m];});out[v]=o;});return out;};
+  let w=null;arcs.forEach(a=>{if(a.sites[k]&&a.sites[k].warnings)w=a.sites[k].warnings;});
+  const mw=key=>{const m=new Map();arcs.forEach(a=>(((a.sites[k]||{}).wni||{})[key]||[]).forEach(q=>m.set(q[0],q)));return [...m.values()].sort((a,b)=>a[0]-b[0]);};
+  d.sites[k]=Object.assign({},s,{g:mk('ground',f.ground),u:mk('upper',f.upper),warnings:w,wni:{an:mw('snow_an'),radar:mw('radar'),fc:f.wni_snow_fc||[],rfc:(f.wni_radar_fc||[]).filter(q=>q[0]>nowS)},stale:f.stale||null});
+ });
+ Object.entries(ix.sites).forEach(([k])=>{const f=fc.sites[k]||{};const im=new Map();arcs.forEach(a=>((a.sites[k]||{}).insight||[]).forEach(r=>im.set(r.t,r)));
+  const fi=f.insight||{};d.sites[k].ins={actual:[...im.values()].filter(r=>r.t<=nowH).sort((a,b)=>a.t-b.t),jma:(fi.jma||[]).filter(r=>r.t>nowH),ecmwf:(fi.ecmwf||[]).filter(r=>r.t>nowH),gfs:(fi.gfs||[]).filter(r=>r.t>nowH)};d.sites[k].heights=f.heights||{};});
+ d.amedas={};Object.entries(ix.amedas||{}).forEach(([k,a])=>{const keys=new Set();arcs.forEach(x=>Object.keys((x.amedas||{})[k]||{}).forEach(v=>keys.add(v)));const ser={};keys.forEach(v=>{ser[v]=mergeP(arcs.map(x=>((x.amedas||{})[k]||{})[v]));});d.amedas[k]={name:a.name,elev:a.elev,series:ser};});
+ d.hasWni=Object.values(d.sites).some(s=>s.wni.an.length||s.wni.radar.length||s.wni.fc.length);
+ D=d;
+ MIT=await J('mitate/latest.json').catch(()=>null);
+ HIST=await J('mitate/history.json').catch(()=>null);
+}
+
+// ---- 集計：モデルごとに「実績（今まで）＋予報（この先）」の1本にして、期間の値を出す
+const ser=(sv,m)=>{if(!sv)return [];const f=sv[m]||[];return (sv.actual||[]).concat(f);};
+// 降雪・降水は1時間あたりの値。点の間隔が空いている区間は、その間隔ぶんを掛けて足す
+function sumIn(arr,a,b){let s=0,n=0;for(let i=0;i<arr.length;i++){const[t,v]=arr[i];if(t<=a||t>b||v==null)continue;const dt=i>0?Math.min(6,(t-arr[i-1][0])/H):1;s+=v*dt;n++;}return n?s:null;}
+function vals(arr,a,b){const o=[];for(const[t,v]of arr){if(t>a&&t<=b&&v!=null)o.push(v);}return o;}
+const mn=a=>a.length?Math.min(...a):null,mx=a=>a.length?Math.max(...a):null,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function agg(site,a,b){
+ const g=site.g,res={};
+ MODELS.forEach(([m])=>{
+  const S=v=>ser(g[v],m);
+  const r={snow:sumIn(S('snowfall'),a,b),prec:sumIn(S('precipitation'),a,b)};
+  const tp=vals(S('temperature_2m'),a,b);r.tmin=mn(tp);r.tmax=mx(tp);
+  const ws=S('wind_speed_10m').filter(q=>q[0]>a&&q[0]<=b&&q[1]!=null);
+  if(ws.length){const top=ws.reduce((p,q)=>q[1]>p[1]?q:p);r.wind=top[1];const dd=S('wind_direction_10m').find(q=>q[0]===top[0]);r.wdir=dd?dd[1]:null;}
+  r.gust=mx(vals(S('wind_gusts_10m'),a,b));
+  r.vis=mn(vals(S('visibility'),a,b));
+  r.cl=avg(vals(S('cloud_cover_low'),a,b));
+  r.fz=mn(vals(S('freezing_level_height'),a,b));
+  const wc=vals(S('weather_code'),a,b);
+  if(wc.length){const p=wc.filter(c=>c>=45);r.wx=p.length?Math.max(...p):wc[Math.floor(wc.length/2)];}
+  if(r.snow!=null||r.tmin!=null)res[m]=r;
+ });
+ // 凍結高度は3モデルとも上空の気温からの計算値。要約では最も低い値を出す
+ const R=k=>Object.values(res).map(r=>r[k]).filter(v=>v!=null);
+ return {by:res,snow:[mn(R('snow')),mx(R('snow'))],prec:[mn(R('prec')),mx(R('prec'))],tmin:mn(R('tmin')),tmax:mx(R('tmax')),
+  wind:[mn(R('wind')),mx(R('wind'))],wdir:(()=>{const x=Object.values(res).filter(r=>r.wind!=null).sort((p,q)=>q.wind-p.wind)[0];return x?x.wdir:null;})(),
+  gust:mx(R('gust')),vis:mn(R('vis')),cl:avg(R('cl')),fz:mn(R('fz')),wx:wxPick(Object.values(res).map(r=>r.wx).filter(v=>v!=null)),n:Object.keys(res).length};
+}
+function wxPick(cs){if(!cs.length)return null;const p=cs.filter(c=>c>=45);if(p.length){p.sort((a,b)=>a-b);return p[Math.floor(p.length/2)];}cs=cs.slice().sort((a,b)=>a-b);return cs[Math.floor(cs.length/2)];}
+const r0=v=>v==null?'—':Math.round(v);
+const rng=([a,b],u='')=>{if(a==null)return '—';const x=Math.round(a),y=Math.round(b);return (x===y?`${x}`:`${x}–${y}`)+u;};
+const snowR=([a,b])=>{if(a==null)return '—';const x=Math.floor(a),y=Math.ceil(b);return x===y?`${x}`:`${x}–${y}`;};
+const tR=(a,b)=>a==null?'—':(Math.round(a)===Math.round(b)?`${fmtT(a)}`:`${fmtT(a)}〜${fmtT(b)}`);
+const fmtT=v=>{const r=Math.round(v);return (r<0?'−':'')+Math.abs(r);};
+const wxT=c=>c==null?'—':(WX[c]||'—');
+const visT=v=>v==null?'':v<1?'視界1km未満':v<5?`視界${Math.round(v)}km`:'';
+
+// ---- 状態
+const ST={upSub:'mix',gL:'sfc',cm:'jma',tab:'sum',mode:'all',day:null,sort:'snow',site:null,numV:'graph',tm:'all',past:null,mpE:'SfcPres',mpA:'jp',mpT:null,mpM:'MSM'};
+function days(){const k0=dayKey(D.now),out=[];for(let i=0;i<10;i++){const k=dayKey(dayStart(k0)+i*DAY+3*H);out.push(k);}return out;}
+function setTab(t){document.body.classList.remove('hide');ST.tab=t;[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));render();window.scrollTo(0,0);}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t);};
+
+function header(){
+ const f=new Date(D.fetched_at);const ft=`${f.getMonth()+1}/${f.getDate()} ${String(f.getHours()).padStart(2,'0')}:${String(f.getMinutes()).padStart(2,'0')}`;
+ // 圏外のときは見出しに「圏外」と、手元のデータがいつの更新かを出す
+ $('upd').innerHTML=navigator.onLine?`更新 ${ft}`:`<span class="off">圏外</span> ${ft} 更新のデータ`;
+ if(ST.tab==='sum')$('hsub').innerHTML='';
+ else $('hsub').innerHTML='';
+ const m=$('mode');if(m)m.onclick=e=>{const b=e.target.closest('button');if(b){ST.mode=b.dataset.m;render();}};
+}
+// 横に並ぶ選択ボタン：押しても列が動かないよう、すべらせた位置を覚えて戻す
+function chipRow(id,items,sel){return `<div class="chips" id="${id}" style="margin-bottom:8px">${items.map(([k,t])=>`<button data-k="${esc(k)}" aria-pressed="${k===sel}">${esc(t)}</button>`).join('')}</div>`;}
+const CHX={};
+function chipWire(id,fn){const c=$(id);if(!c)return;if(CHX[id]!=null)c.scrollLeft=CHX[id];c.addEventListener('scroll',()=>{CHX[id]=c.scrollLeft;},{passive:true});c.onclick=e=>{const b=e.target.closest('button');if(b){CHX[id]=c.scrollLeft;fn(b.dataset.k);}};}
+function render(){header();if(ST.tab==='sum')(isPast(ST.day)?renderPast:renderSum)();else if(ST.tab==='num')renderNum();else renderMap();credit();}
+// 取得状況：取れなかった取得元と、前回分を表示している地点だけを出す（すべて取れていれば出さない）
+function statusCard(){const bad=(D.sources||[]).filter(x=>!x.ok);const st=D.order.filter(k=>D.sites[k].stale&&Object.keys(D.sites[k].stale).length);
+ if(!bad.length&&!st.length)return '';
+ const t=v=>v?hm(Date.parse(v)/1000):'—';
+ return `<div class="card" style="border-left:4px solid var(--warn)"><div class="lbl">取得状況（${esc(hm(D.now))}の更新）</div><div class="note" style="margin-top:4px">${bad.map(x=>`${esc(x.name)}：取得できず（最後に取れたのは ${esc(t(x.last_ok))}）`).join('<br>')}${bad.length&&st.length?'<br>':''}${st.map(k=>Object.entries(D.sites[k].stale).map(([p,v])=>`${esc(D.sites[k].name)} の${esc(p)}：${esc(t(v))} 取得の前回分を表示`).join('<br>')).join('<br>')}</div></div>`;}
+// 出典：消さないこと（README「4. アプリに表示する出典」）
+function credit(){const m=$('main');if(!m||$('credit'))return;const d=document.createElement('div');d.id='credit';d.className='note';d.style.cssText='margin:16px 2px 0;line-height:1.6';
+ d.innerHTML='予報・過去データ：<a href="https://open-meteo.com/">Open-Meteo.com</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）／数値予報モデル：気象庁、ECMWF、NOAA<br>観測データ：出典 <a href="https://www.jma.go.jp/bosai/map.html#contents=amedas">気象庁ホームページ</a>を加工して作成／注意報・警報：出典 <a href="https://www.jma.go.jp/bosai/warning/">気象庁ホームページ</a>'
+  +((D&&D.hasWni)||MP?'<br>積雪深・雨雪レーダー・天気図：出典 ウェザーニュース（利用者本人の利用に限る。共有しないこと）':'')
+  +'<br>※数値予報モデルの機械的な出力と計算値です。気象庁の予報・警報ではありません。判断は自己責任で。';m.appendChild(d);}
+
+// ---- 要約（全地点）
+function warnOf(s){const w=s.warnings;if(!w||!w.items||!w.items.length)return {t:'注意報なし',c:'none'};const it=w.items.filter(x=>/警報|注意報/.test(x));
+ const pri=it.find(x=>/警報/.test(x)&&!/注意報/.test(x))||it.find(x=>/大雪|風雪|雪崩|強風|暴風/.test(x))||it[0];return {t:pri+(it.length>1?` 他${it.length-1}`:'')+(w.stale?'（古い）':''),c:''};}
+function wniOf(s,k){const an=s.wni.an,last=an[an.length-1];const a=dayStart(k),b=a+DAY;
+ const fc=s.wni.fc.filter(q=>q[0]>a&&q[0]<=b);const f=fc[fc.length-1];
+ const R=s.wni.radar.filter(q=>q[0]>=D.now-3*H);let rad='降水なし',rat='';
+ if(!s.wni.radar.length)rad='データなし';else if(R.length){const top=R.reduce((p,q)=>(q[2]||0)>(p[2]||0)?q:p);if(top[1]&&top[2])rad=`${top[1]}（強さ${top[2]}/5）`;rat='最新 '+hm(s.wni.radar[s.wni.radar.length-1][0]).split(' ')[1];}
+ const NF=(s.wni.rfc||[]).filter(q=>q[0]<=D.now+3*H);let nxt='降水なし';if(!(s.wni.rfc||[]).length)nxt='—';else if(NF.length){const top=NF.reduce((p,q)=>(q[2]||0)>(p[2]||0)?q:p);if(top[1]&&top[2])nxt=`${top[1]}（強さ${top[2]}/5）`;}
+ return {now:last?`${last[1]}–${last[2]}cm`:'—',max:last?`${last[3]}–${last[4]}`:'—',end:f?`${f[1]}–${f[2]}`:'—',rad,rat,nxt};}
+const pastDays=()=>{const k0=dayKey(D.now),ps=[];for(let i=15;i>=1;i--)ps.push(dayKey(dayStart(k0)-i*DAY+3*H));return ps;};
+const isPast=k=>!!k&&k<dayKey(D.now);
+function dayChips(k){const ds=days(),ps=pastDays();
+ const lab=d=>{const j=ds.indexOf(d);return j===0?`今日<br>${fmtD(d)}(${wdy(d)})`:j===1?`明日<br>${fmtD(d)}(${wdy(d)})`:`${fmtD(d)}<br>(${wdy(d)})`;};
+ return `<div class="chips" id="dayc" style="margin-bottom:8px">${ps.map(d=>`<button class="day past" data-k="${d}" aria-pressed="${d===k}">${lab(d)}</button>`).join('')}<span style="flex:none;width:1px;background:var(--line);margin:4px 2px"></span>${ds.map(d=>`<button class="day" data-k="${d}" aria-pressed="${d===k}">${lab(d)}</button>`).join('')}</div>`;}
+function dayChipsWire(){$('dayc').onclick=e=>{const b=e.target.closest('button');if(b){ST.day=b.dataset.k;render();}};
+ const c=$('dayc');c.addEventListener('scroll',()=>{ST.dayX=c.scrollLeft;},{passive:true});
+ // 押したときに列が勝手に動かないよう、前の位置をそのまま保つ。最初に開いたときだけ「今日」を左端に
+ if(ST.dayX!=null)c.scrollLeft=ST.dayX;else{const td=c.querySelector(`[data-k="${dayKey(D.now)}"]`);if(td)c.scrollLeft=Math.max(0,td.offsetLeft-c.offsetLeft-6);ST.dayX=c.scrollLeft;}}
+function renderSum(){
+ const ds=days();if(!ST.day||(!ds.includes(ST.day)&&!isPast(ST.day)))ST.day=ds[0];const k=ST.day,i=ds.indexOf(k),a=dayStart(k);
+ const lab=j=>j===0?'今日':j===1?'明日':fmtD(ds[j]);
+ const md=MIT&&MIT.days&&MIT.days[k];
+ const stc=statusCard();
+ const rows=D.order.map(sk=>{const s=D.sites[sk];const t=agg(s,a,a+DAY);
+  const per=i<=3?PER.map(([p,h1,h2])=>({p,v:agg(s,a+(h1-6)*H,a+(h2-6)*H)})):null;
+  return {sk,s,t,per,w:warnOf(s),wn:wniOf(s,k),txt:md&&md.sites?md.sites[sk]:null};});
+ const key={snow:r=>-(r.t.snow[1]??-1),wind:r=>r.t.wind[1]??99,temp:r=>r.t.tmin??99}[ST.sort];rows.sort((p,q)=>key(p)-key(q));
+ let h=dayChips(k)+stc;
+ h+=`<div class="card"><div class="lbl">${lab(i)}（${fmtD(k)} ${wdy(k)}）全体の見立て${MIT?`<span style="font-weight:500">・${esc(hm(Date.parse(MIT.written_at)/1000))}の回</span>`:''}</div><div class="txt">${md&&md.overall?esc(md.overall)+'<div class="note" style="margin-top:4px">AIによる参考文です。予報士の予報ではありません。</div>':'<span class="note">見立ての文章はありません（任意の機能です。Museに「見立てて」と頼むと入ります）。</span>'}</div></div>`;
+ h+=`<div class="row"><span class="note">並び順</span><span class="chips" id="sortc">${[['snow','新雪の多い順'],['wind','風の弱い順'],['temp','寒い順']].map(([s,t])=>`<button data-s="${s}" aria-pressed="${s===ST.sort}">${t}</button>`).join('')}</span></div>`;
+ rows.forEach((r,n)=>{const t=r.t;
+  h+=`<div class="card" data-site="${esc(r.sk)}"><div class="hrow"><div class="sname"><span class="rank">${n+1}</span> ${esc(r.s.name)} <small>${esc(r.s.elev)}m</small></div><div class="w ${r.w.c}">${esc(r.w.t)}</div></div>`;
+  h+=`<div class="g4"><div class="box" style="background:var(--s1)"><div class="k">新雪 計</div><div class="v">${snowR(t.snow)}cm</div></div><div class="box"><div class="k">気温</div><div class="v">${tR(t.tmin,t.tmax)}℃</div></div><div class="box"><div class="k">風 最大</div><div class="v">${esc(DIR(t.wdir))}${rng(t.wind)}</div></div><div class="box"><div class="k">凍結高度</div><div class="v">${t.fz==null?'—':Math.round(t.fz/100)*100+'m'}</div></div></div>`;
+  if(r.per){h+=`<div class="pt"><div></div><div class="h">天気</div><div class="h">新雪</div><div class="h">気温</div><div class="h">風（突風）</div>`;
+   r.per.forEach(({p,v})=>{h+=`<div style="font-weight:700">${p}</div><div>${esc(wxT(v.wx))}${v.vis!=null&&v.vis<1?'・視界悪':''}</div><div style="font-weight:700">${snowR(v.snow)}</div><div>${tR(v.tmin,v.tmax)}</div><div>${esc(DIR(v.wdir))}${rng(v.wind)}${v.gust!=null?`（${r0(v.gust)}）`:''}</div>`;});h+='</div>';}
+  else h+=`<div class="note" style="margin-top:6px">天気 ${esc(wxT(t.wx))}・突風 ${r0(t.gust)}m/s・降水 ${rng(t.prec,'mm')}</div>`;
+  if(D.hasWni)h+=`<div class="g2"><div class="box"><div class="k">積雪深（WNI）</div><div>今 <b>${esc(r.wn.now)}</b> → この日の終わり ${esc(r.wn.end)}</div><div class="k">周辺の最大 ${esc(r.wn.max)}</div></div><div class="box"><div class="k">レーダー 直近3時間</div><div style="font-weight:700">${esc(r.wn.rad)}</div><div class="k">この先3時間の予測：${esc(r.wn.nxt)}</div></div></div>`;
+  if(r.txt)h+=`<div class="txt" style="font-size:13px;margin-top:8px">${esc(r.txt)}</div>`;
+  h+='</div>';});
+ if(i<=3){const far=ds.slice(4);h+=`<div class="card"><div class="lbl" style="margin-bottom:4px">その先（1日1行・新雪／気温）</div>`;
+  D.order.forEach(sk=>{const s=D.sites[sk];h+=`<div style="font-size:13px;font-weight:700;margin-top:6px">${esc(s.name)}</div><div class="later">${far.map(d=>{const t=agg(s,dayStart(d),dayStart(d)+DAY);return t.n?`<div>${fmtD(d)}(${wdy(d)})</div><div>${esc(wxT(t.wx))}・${snowR(t.snow)}cm・${tR(t.tmin,t.tmax)}℃・風${rng(t.wind)}</div>`:'';}).join('')}</div>`;});h+='</div>';}
+ h+=`<div class="note">新雪・気温・風は3モデル（気象庁・ECMWF・GFS）の幅。1日は朝6時〜翌朝6時、朝6–10時・昼10–15時・夜15–翌6時。地点をタップで「予報・過去」タブへ。</div>`;
+ $('main').innerHTML=h;
+ dayChipsWire();
+ $('sortc').onclick=e=>{const b=e.target.closest('button');if(b){ST.sort=b.dataset.s;renderSum();}};
+ $('main').querySelectorAll('[data-site]').forEach(c=>c.onclick=e=>{if(e.target.closest('a,button'))return;ST.site=c.dataset.site;setTab('num');});
+
+}
+
+// ---- 要約（過去の日）：実績と、その日について最後に書いた見立て
+function renderPast(){
+ const k=ST.day,a=dayStart(k);const hd=HIST&&HIST.days&&HIST.days[k];
+ let h=dayChips(k);
+ h+=`<div class="card"><div class="lbl">${fmtD(k)}（${wdy(k)}）の見立て${hd&&hd.written_at?`<span style="font-weight:500">・${esc(hm(Date.parse(hd.written_at)/1000))}の回</span>`:''}</div><div class="txt">${hd&&hd.overall?esc(hd.overall):'<span class="note">この日の見立ては保存されていません。</span>'}</div></div>`;
+ D.order.forEach(sk=>{const s=D.sites[sk],g=s.g;const A=v=>(g[v]&&g[v].actual)||[];
+  const sn=sumIn(A('snowfall'),a,a+DAY),pr=sumIn(A('precipitation'),a,a+DAY),tp=vals(A('temperature_2m'),a,a+DAY),ws=vals(A('wind_speed_10m'),a,a+DAY);
+  const an=s.wni.an.filter(q=>q[0]>a&&q[0]<=a+DAY),e=an[an.length-1];
+  h+=`<div class="card"><div class="sname">${esc(s.name)} <small>${esc(s.elev)}m</small></div>`;
+  h+=`<div class="g4"><div class="box" style="background:var(--s1)"><div class="k">新雪</div><div class="v">${sn==null?'—':Math.round(sn)+'cm'}</div></div><div class="box"><div class="k">気温</div><div class="v">${tp.length?tR(mn(tp),mx(tp))+'℃':'—'}</div></div><div class="box"><div class="k">風 最大</div><div class="v">${ws.length?r0(mx(ws)):'—'}</div></div><div class="box"><div class="k">降水</div><div class="v">${pr==null?'—':Math.round(pr)+'mm'}</div></div></div>`;
+  if(D.hasWni)h+=`<div class="note" style="margin-top:6px">積雪深（WNI解析）この日の終わり ${e?`${e[1]}–${e[2]}cm（周辺の最大 ${e[3]}–${e[4]}）`:'—'}</div>`;
+  if(hd&&hd.sites&&hd.sites[sk])h+=`<div class="txt" style="font-size:13px;margin-top:6px"><span class="note">見立て：</span>${esc(hd.sites[sk])}</div>`;
+  h+='</div>';});
+ h+=`<div class="note">実績は気象庁MSMの過去の値（山の上の推定値）。見立ては、その日について最後に書いた文章です。日付の列を右へ戻すと今日以降の予報です。</div>`;
+ $('main').innerHTML=h;dayChipsWire();
+}
+
+// ---- 数値タブ
+function renderNum(){
+ if(!ST.site)ST.site=D.order[0];const s=D.sites[ST.site];
+ let h=chipRow('sitec',D.order.map(k=>[k,D.sites[k].name]),ST.site)+`<div class="row"><span class="chips" id="numv">${[['graph','グラフ'],['table','表']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===ST.numV}">${t}</button>`).join('')}</span>`;
+ h+='</div>';
+ if(ST.numV==='table')h+=`<div class="row"><span class="chips" id="tmc"><button data-m="all" aria-pressed="${ST.tm==='all'}">3モデル</button><span style="flex:none;width:1px;background:var(--line);margin:6px 2px"></span>${MODELS.map(([m,n])=>`<button data-m="${m}" aria-pressed="${m===ST.tm}">${n}</button>`).join('')}</span></div>`;
+ if(ST.numV==='graph'){const UPS=[['mix','上空の見立て'],['nup','分析'],['p850','850hPa'],['p700','700hPa'],['p500','500hPa']],inUp=UPS.some(x=>x[0]===ST.gL);
+  h+=`<div class="row"><span class="chips" id="glc">${[['sfc','地上',ST.gL==='sfc'],['up','上空',inUp],['ame','アメダス',ST.gL==='ame']].map(([v,t,on])=>`<button data-v="${v}" aria-pressed="${on}">${t}</button>`).join('')}</span></div>`;
+  if(inUp)h+=`<div class="row" style="padding-left:8px;border-left:3px solid var(--line);margin-left:4px"><span class="chips subc" id="upc">${UPS.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===ST.gL}">${t}</button>`).join('')}</span></div>`;}
+ const w=warnOf(s);h+=`<div class="note" style="margin-bottom:8px">${esc(s.name)} ${esc(s.elev)}m・${esc(w.t)}${s.warnings&&s.warnings.report?`（${esc(hm(Date.parse(s.warnings.report)/1000))}発表）`:''}</div>`;
+ h+=ST.numV==='graph'?graphs(s):table(s);
+ $('main').innerHTML=h;
+ wireStrip();wireCharts();chipWire('sitec',k=>{ST.site=k;renderNum();});
+ $('numv').onclick=e=>{const b=e.target.closest('button');if(b){ST.numV=b.dataset.v;renderNum();}};
+ const gl=$('glc');if(gl)gl.onclick=e=>{const b=e.target.closest('button');if(b){ST.gL=b.dataset.v==='up'?(ST.upSub||'mix'):b.dataset.v;renderNum();}};
+ const uc=$('upc');if(uc)uc.onclick=e=>{const b=e.target.closest('button');if(b){ST.gL=ST.upSub=b.dataset.v;renderNum();}};
+ const sc=$('secc');if(sc)sc.onclick=e=>{const b=e.target.closest('button');if(!b)return;const el=$('sec_'+b.dataset.id);if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-60,behavior:'smooth'});};
+ document.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{ST.cm=b.dataset.cm;renderNum();});
+ document.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{ST.hm=b.dataset.hm;renderNum();});
+ const tm=$('tmc');if(tm)tm.onclick=e=>{const b=e.target.closest('button');if(b){ST.tm=b.dataset.m;renderNum();}};
+ const gs=document.querySelector('.gsc');if(gs){gs.scrollLeft=ST.gx??Math.max(0,(D.nowH-36*H-T0())/H*PXH);gs.addEventListener('scroll',()=>{ST.gx=gs.scrollLeft;},{passive:true});}
+}
+const PXH=3,T0=()=>D.nowH-15*24*H,T1=()=>D.nowH+15*24*H;
+const niceTicks=(lo,hi)=>{const span=hi-lo||1,raw=span/4,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>span/x<=5)||10*p;const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,t=[];for(let v=a;v<=b+st/2;v+=st)t.push(+v.toFixed(6));return t;};
+const SECS={sfc:[['fall','降り方'],['snow','積雪'],['temp','気温'],['wind','風'],['sky','空と視界'],['ame','麓のアメダス']],up:[['band','見立ての帯'],['850','850hPa'],['700','700hPa'],['500','500hPa']],mix:[]};
+const WXC={0:'#f6d77a',1:'#f9e3a2',2:'#e9e6d6',3:'#c9c8c1',45:'#b9b8b0',48:'#b9b8b0',51:'#cfe1f5',53:'#a9cbef',55:'#7fb0e6',56:'#f0b3a8',57:'#e8897a',61:'#a9cbef',63:'#5d9be0',65:'#2a6fc2',66:'#f0b3a8',67:'#e8897a',71:'#ddd3f3',73:'#b3a2e8',75:'#7d62d4',77:'#ddd3f3',80:'#a9cbef',81:'#5d9be0',82:'#2a6fc2',85:'#ddd3f3',86:'#7d62d4',95:'#e06a5a',96:'#c94a3a',99:'#c94a3a'};
+const LS=(c,d,w)=>`<svg width="24" height="10" style="vertical-align:middle;margin-right:3px" aria-hidden="true"><line x1="1" y1="5" x2="23" y2="5" stroke="${c}" stroke-width="${w||2.5}" stroke-dasharray="${d||''}"/></svg>`;
+const BS=c=>`<span class="sw" style="background:${c};border-color:${c};margin-right:3px"></span>`;
+const AS=c=>`<svg width="14" height="14" style="vertical-align:middle;margin-right:3px" aria-hidden="true"><g transform="translate(7,7) rotate(90)"><line x1="0" y1="5" x2="0" y2="-4" stroke="${c}" stroke-width="1.5"/><path d="M-3,-1 L0,-5 L3,-1" fill="none" stroke="${c}" stroke-width="1.5"/></g></svg>`;
+const STC=['#1F5FAF','#C8641A','#2E8540','#7A4FB0'];
+
+const sw=(f,st,txt,tc)=>`<span class="sw" style="background:${f};border-color:${st};color:${tc||'#13202B'}">${txt||''}</span>`;
+const STRIP_HELP=`<div class="gst help">
+<h4>見方の基本</h4>
+<p><b>帯の図形（色の帯・棒・丸・矢印・線）をタップすると、その時刻・その段の意味と数値が出ます。</b></p>
+<p>横軸は日時。灰色の縦の帯は夜、黒い縦線が「今」です。</p>
+<p>「今」より左は<b>実績</b>（気象庁MSMの過去の値から計算）の1段。右は<b>予報</b>で、各行を細い3段に分け、上から ${sw('#fff','#006B78','気象庁','#006B78')} ${sw('#fff','#AE4C10','ECMWF','#AE4C10')} ${sw('#fff','#7044A5','GFS','#7044A5')} の順です。3段がそろっていれば予報の確度が高く、ずれていればモデルの間で見方が割れています。</p>
+<p>どれも上空（850・700・500hPa、高さ約1500・3000・5500m）の気温・風・湿り気から機械的に判定した目安です。基準値は仮のもので、雪崩の危険度の判定ではありません。</p>
+<h4>冬型</h4>
+<p>日本海側の山に雪を降らせる冬型の状態です。850hPaの風が西〜北北西で、気温が−3℃以下のとき冬型としています。</p>
+<p>${sw('#D6E4F7','#1F5FAF','山雪型','#174A8A')} 850hPaの風が10m/s以上。山の斜面で雪雲が強められ、山で多く降りやすい。<br>${sw('#D9EFDF','#2E8540','里雪型','#22663A')} 風は弱いが500hPaが−33℃以下の強い寒気。麓や平地でも多く降りやすい。<br>${sw('#EAF1FA','#8FB3E0','弱い冬型','#3E6A9E')} 上のどちらにも当たらない弱い冬型。</p>
+<h4>雪雲</h4>
+<p>雲の中が十分湿っている（気温と露点の差が3℃以下）高さを雪雲としています。灰色の棒の高さが雪雲の上端です。</p>
+<p>${sw('#8A949C','#8A949C')} 低い棒＝850hPa（約1500m）まで、中くらい＝700hPa（約3000m）まで、高い棒＝500hPa（約5500m）まで。高いほど雪雲が厚く、強い降雪になりやすい目安です。</p>
+<h4>安定度</h4>
+<p>850hPaと500hPaの気温差です。差が大きいほど上下の空気が混ざりやすく、雪雲が背高く発達しやすくなります。</p>
+<p>${sw('#FBEBD0','#E39A2D','やや不安定','#8A4A10')} 気温差24℃以上。<br>${sw('#F8DCC8','#D35400','不安定','#8A4A10')} 気温差28℃以上。<br>${sw('#F6D5D2','#C0392B','あられ','#8E2A20')} 不安定で、雪雲が700hPaより高く、降水がある。あられが降りやすい時間です。</p>
+<h4>軽い雪</h4>
+<p>${sw('#7A4FB0','#7A4FB0')} 紫の丸。雲の中に−12〜−18℃の層があり、雪が降っている時間です。この温度では樹枝状の結晶ができやすく、軽い雪になりやすい目安です。</p>
+<h4>寒暖（暖気・寒気）</h4>
+<p>850hPaから700hPaへ高さが上がるときの風向の回り方です。20°以上の回転で判定します。</p>
+<p>${sw('#FBE3D2','#FBE3D2','↑','#C8641A')} 時計回り＝暖気が入っている（気温が上がりやすい）。<br>${sw('#DCE8F7','#DCE8F7','↓','#1F5FAF')} 反時計回り＝寒気が入っている（気温が下がりやすい）。</p>
+<h4>凍結（凍結高度）</h4>
+<p>気温が0℃になる高さです。線の色は ${sw('#fff',ACTC,'実績')} ${sw('#fff','#006B78','気象庁','#006B78')} ${sw('#fff','#AE4C10','ECMWF','#AE4C10')} ${sw('#fff','#7044A5','GFS','#7044A5')}。黒い点線がこの地点の標高です。</p>
+<p>${sw('#F3C9A8','#F3C9A8')} 線が点線より上（地点が0℃以上）になる時間を薄い橙で塗っています（実績と気象庁の値）。雨や雪の融けやすい時間の目安です。</p>
+<h4>積雪層</h4>
+<p>実績の降り方と気温から、雪の中に残りやすい層ができた時間を推定しています（実績のみ）。</p>
+<p>${sw('#F8DCC8','#D35400','雨・融雪','#7A2A1A')} 雨が降った、または気温が0℃を超えた時間。あとで冷えると硬い層になりやすい。<br>${sw('#F6D5D2','#C0392B','あられ','#7A2A1A')} あられが降った可能性がある時間。</p>
+</div>`;
+function graphs(s){
+ const t0=T0(),t1=T1(),W=Math.round((t1-t0)/H*PXH),HT=120,X=t=>(t-t0)/H*PXH,AX=34;
+ const g=s.g,u=s.u;
+ const card=(title,ax,svg,note,extra='')=>`<div class="gcard"><div class="gst gtt"><span>${title}${extra}</span><span class="rd"></span></div><div style="display:flex"><div class="gst gax">${ax}</div>${svg}</div>${note?`<div class="gst note gnt">${note}</div>`:''}</div>`;
+ const svgOpen=(hh,lab)=>`<svg style="display:block;flex:none" width="${W}" height="${hh+16}" role="img" aria-label="${esc(lab)}">`+bg(t0,t1,X,hh);
+ // 線グラフ
+ const C=(title,lines,opt={})=>{lines=lines.map(l=>({...l,a:(l.a||[]).filter(q=>q[1]==null||Number.isFinite(q[1]))}));lines=lines.filter(l=>l.a.some(q=>q[0]>=t0&&q[0]<=t1&&q[1]!=null));if(!lines.length)return '';
+  const all=lines.flatMap(l=>l.a.filter(q=>q[0]>=t0&&q[0]<=t1&&q[1]!=null).map(q=>q[1]));
+  let lo=opt.lo??Math.min(...all),hi=opt.hi??Math.max(...all);if(opt.refIn&&opt.ref!=null){lo=Math.min(lo,opt.ref);hi=Math.max(hi,opt.ref);}(opt.refs||[]).forEach(r=>{lo=Math.min(lo,r.v-1);hi=Math.max(hi,r.v+1);});if(opt.min0)lo=Math.min(0,lo);if(hi-lo<(opt.minSpan||1))hi=lo+(opt.minSpan||1);
+  const tk=opt.ticks||niceTicks(lo,hi);lo=tk[0];hi=tk[tk.length-1];
+  const Y=v=>HT-4-(v-lo)/(hi-lo)*(HT-12);
+  const path=a=>{let d='',pt=null;a.forEach(([t,v])=>{if(v==null||t<t0||t>t1){pt=null;return;}d+=(pt!=null&&t-pt<=6*H?'L':'M')+X(t).toFixed(1)+' '+Y(v).toFixed(1);pt=t;});return d;};
+  const AR=16,arr=(opt.arrows||[]).filter(r=>r.a&&r.a.some(q=>q[0]>=t0&&q[0]<=t1&&q[1]!=null)),TOPA=arr.length*AR;
+  const Y0=Y;const Yp=v=>Y0(v)+TOPA;
+  const ax=`<svg width="${AX}" height="${HT+16+TOPA}" aria-hidden="true">`+arr.map((r,i)=>`<text x="${AX-3}" y="${i*AR+AR/2+3}" font-size="8.5" fill="${r.col}" text-anchor="end">${r.lab}</text>`).join('')+tk.map(v=>`<text x="${AX-4}" y="${Yp(v)+3.5}" font-size="10" fill="#4A5866" text-anchor="end">${opt.tl?opt.tl(v):fmtN(v)}</text>`).join('')+'</svg>';
+  let svg=`<svg style="display:block;flex:none" width="${W}" height="${HT+16+TOPA}" role="img" aria-label="${esc(title)}">`;
+  arr.forEach((r,i)=>{const yy=i*AR+AR/2;svg+=`<rect x="0" y="${i*AR+1}" width="${W}" height="${AR-2}" fill="#F4F6F8"/>`;let last=-1e9;r.a.forEach(([t,d])=>{if(d==null||t<t0||t>t1)return;const x=X(t);if(x-last<14)return;last=x;const col=t<=D.nowH?ACTC:r.col;svg+=`<g transform="translate(${x.toFixed(1)},${yy}) rotate(${(d+180)%360})"><line x1="0" y1="5" x2="0" y2="-4" stroke="${col}" stroke-width="1.5"/><path d="M-3,-1 L0,-5 L3,-1" fill="none" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/></g>`;});});
+  svg+=`<g transform="translate(0,${TOPA})">`+bg(t0,t1,X,HT);tk.forEach(v=>{svg+=`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E8ED"/>`;});
+  (opt.bands||[]).forEach(b=>{const y1=Y(Math.min(hi,Math.max(lo,b.hi))),y2=Y(Math.max(lo,Math.min(hi,b.lo)));if(y2>y1)svg+=`<rect x="0" y="${y1}" width="${W}" height="${y2-y1}" fill="${b.fill}" opacity="${b.op||.55}"/>`;});
+  (opt.refs||[]).forEach(r=>{if(r.v<lo||r.v>hi)return;svg+=`<line x1="0" x2="${W}" y1="${Y(r.v)}" y2="${Y(r.v)}" stroke="${r.c||'#13202B'}" stroke-dasharray="4 3" opacity=".75"/>`;for(let x=X(D.nowH)+6;x<W;x+=480)svg+=`<text x="${x}" y="${Y(r.v)-3}" font-size="10" font-weight="700" fill="${r.c||'#13202B'}" stroke="#fff" stroke-width="3" paint-order="stroke">${r.l}</text>`;});
+  if(opt.ref!=null)svg+=`<line x1="0" x2="${W}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="#13202B" stroke-dasharray="4 3" opacity=".6"/>`;
+  lines.forEach(l=>{if(l.dots){l.a.forEach(([t,v],i)=>{if(v==null||t<t0||t>t1||(l.every&&(t/H)%l.every))return;svg+=`<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="1.8" fill="${l.col}"/>`;});}
+   else svg+=`<path d="${path(l.a)}" fill="none" stroke="${l.col}" stroke-width="${l.w||2.5}" stroke-dasharray="${l.dash||''}" stroke-linejoin="round"/>`;});
+  if(!opt.tip){const um=title.match(/（([^（）]*)）$/);opt.tip={id:'c'+(++CHN),unit:um?um[1].split('・')[0].replace('%','%'):'',interp:null};}
+  if(opt.tip){CHT[opt.tip.id]={title,lines,Y,TOPA,unit:opt.tip.unit,interp:opt.tip.interp};svg=svg.replace('<svg ',`<svg class="tipc" data-id="${opt.tip.id}" `);}
+  return card(esc(title),ax,svg+'</g></svg>',opt.note,opt.extra);};
+ // 帯グラフ：rows=[{label, lanes:[[t,color,height0-1]...]...}]
+ const B=(title,rows,note,tipd)=>{const GAP=6;const hh=rows.reduce((n,r)=>n+r.lanes.length*(r.lh||10)+GAP,0);let y=0;
+  let ax=`<svg width="${AX}" height="${hh+16}" aria-hidden="true">`,svg=svgOpen(hh,title);
+  rows.forEach(r=>{const LH=r.lh||10;if(r.ln)r.ln.forEach(([t,c],i)=>{ax+=`<text x="${AX-3}" y="${y+i*LH+LH/2+3}" font-size="9" font-weight="700" fill="${c}" text-anchor="end">${t}</text>`;});else ax+=`<text x="${AX-3}" y="${y+r.lanes.length*LH/2+3.5}" font-size="10" fill="#4A5866" text-anchor="end">${esc(r.label)}</text>`;
+   r.lanes.forEach((ln,li)=>{const ly=y+li*LH;svg+=`<rect x="0" y="${ly}" width="${W}" height="${LH-1}" fill="#F4F6F8" opacity=".6"/>`;
+    ln.forEach(([t,c,f],i)=>{if(!c||t<t0||t>t1)return;const nx=i<ln.length-1?Math.min(ln[i+1][0],t+6*H):t+H;const hgt=(LH-1)*(f??1);svg+=`<rect x="${X(t).toFixed(1)}" y="${(ly+LH-1-hgt).toFixed(1)}" width="${Math.max(1,X(nx)-X(t)).toFixed(1)}" height="${hgt.toFixed(1)}" fill="${c}"/>`;});});
+   y+=r.lanes.length*LH+GAP;});
+  if(tipd){const id='b'+(++CHN);CHT[id]={band:true,title,...tipd};svg=svg.replace('<svg ',`<svg class="tipc" data-id="${id}" `);}
+  return card(esc(title),ax+'</svg>',svg+'</svg>',note);};
+ const sec=()=>'';
+ const A=(v,src=g)=>((src[v]||{}).actual)||[];
+ const ML=(v,src=g,o={})=>MODELS.map(([m,n,col])=>({a:((src[v]||{})[m])||[],col,n:n+(o.sfx||''),...o}));
+ const ACT=(v,src=g)=>({a:A(v,src),col:ACTC,n:'実績'});
+ const lanesOf=(v,fn,src=g)=>[A(v,src),...MODELS.map(([m])=>((src[v]||{})[m])||[])].map(a=>a.map(([t,x])=>{const r=fn(x);return r?[t,...r]:[t,null];}));
+ const ARW=(v,src=g)=>MODELS.map(([m,n,col],i)=>({lab:['気','EC','GFS'][i],col,a:i===0?A(v,src).concat(((src[v]||{})[m])||[]):(((src[v]||{})[m])||[])}));
+ const DIRT=[0,90,180,270,360],dirL=v=>({0:'北',90:'東',180:'南',270:'西',360:'北'})[v];
+
+ // 統合：上空の見立てを言葉と色の帯で、地上のグラフと同じ時間軸に並べる
+ const strip=()=>{const I=s.ins||{},el=s.elev,LN=['jma','ecmwf','gfs'];
+  const segs=m=>{const r=(I[m]||[]).filter(q=>q.t>=t0-6*H&&q.t<=t1);return r.map((q,i)=>{const nx=i<r.length-1?Math.min(r[i+1].t,q.t+6*H):q.t+3*H;return {q,t:q.t,e:nx};});};
+  const runs=(m,key)=>{const out=[];let cur=null;segs(m).forEach(sg=>{const k=key(sg.q);if(k&&cur&&cur.k===k&&sg.t-cur.e<=H)cur.e=sg.e;else if(k){cur={k,t:sg.t,e:sg.e};out.push(cur);}else cur=null;});return out;};
+  const ROWS=[['冬型',45],['雪雲',54],['安定度',45],['軽い雪',33],['寒暖',33],['凍結',70],['積雪層',26]];const GAP=8;
+  const hh=ROWS.reduce((n,r)=>n+r[1]+GAP,0);let y=0,sv='',ax=`<svg width="${AX}" height="${hh+16}" aria-hidden="true">`;
+  const lane=(m,h)=>m==='actual'?[0,h]:[LN.indexOf(m)*h/3,h/3-1.5];
+  const pill=(x1,x2,yy,h,fill,stroke,txt,tc)=>{const w=Math.max(3,x2-x1-1.5);let r=`<rect class="shp" x="${(x1+.75).toFixed(1)}" y="${yy.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(5,h/2)}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;if(txt&&h>=11&&w>txt.length*11+8)r+=`<text class="shp" x="${(x1+w/2+.75).toFixed(1)}" y="${(yy+h/2+4).toFixed(1)}" font-size="${Math.min(12,h-2)}" text-anchor="middle" fill="${tc}">${txt}</text>`;return r;};
+  const WT={'山雪型':['#D6E4F7','#1F5FAF','山雪型','#174A8A'],'里雪型':['#D9EFDF','#2E8540','里雪型','#22663A'],'冬型（弱）':['#EAF1FA','#8FB3E0','弱い冬型','#3E6A9E']};
+  const AXS=64;ax=`<svg width="${AXS}" height="${hh+16}" aria-hidden="true">`;const LNM=['気象庁','ECMWF','GFS'];
+  ROWS.forEach(([lab,rh])=>{ax+=`<text x="2" y="${y+(['雪雲','凍結'].includes(lab)?11:rh/2+4)}" font-size="11" font-weight="700" fill="#13202B">${lab}</text>`;
+   if(['冬型','安定度','軽い雪','寒暖'].includes(lab))LN.forEach((m,i)=>{const[ly,lh]=lane(m,rh);ax+=`<text x="${AXS-3}" y="${y+ly+lh/2+3}" font-size="8.5" fill="${MODELS[i][2]}" text-anchor="end">${['気','EC','GFS'][i]}</text>`;});
+   if(lab==='雪雲'){[[1,'850'],[2,'700'],[3,'500']].forEach(([c,t])=>{const yy=y+rh-rh*c/3;ax+=`<text x="${AXS-3}" y="${yy+3.5}" font-size="9" fill="#4A5866" text-anchor="end">${t}</text>`;sv+=`<line x1="0" x2="${X(D.nowH)}" y1="${yy}" y2="${yy}" stroke="#C9D1D8" stroke-dasharray="2 3"/>`;});ax+=`<text x="2" y="${y+24}" font-size="8.5" fill="#4A5866">上端hPa</text>`;}
+   const each=(fn)=>['actual',...LN].forEach(m=>{const[ly,lh]=lane(m,rh);fn(m,y+ly,lh);});
+   if(lab==='冬型')each((m,yy,lh)=>runs(m,q=>q.wt).forEach(r=>{const c=WT[r.k]||WT['冬型（弱）'];sv+=pill(X(r.t),X(r.e),yy,lh,c[0],c[1],c[2],c[3]);}));
+   if(lab==='雪雲'){sv+=`<line x1="0" x2="${W}" y1="${y+rh}" y2="${y+rh}" stroke="#C9D1D8"/>`;each((m,yy,lh)=>segs(m).forEach(sg=>{const c=sg.q.cl||0;if(!c)return;const h=lh*c/3;sv+=`<rect class="shp" x="${X(sg.t).toFixed(1)}" y="${(yy+lh-h).toFixed(1)}" width="${Math.max(1,X(sg.e)-X(sg.t)-.5).toFixed(1)}" height="${h.toFixed(1)}" fill="#8A949C" opacity=".75"/>`;}));}
+   if(lab==='安定度')each((m,yy,lh)=>runs(m,q=>q.st?(q.st+(q.gr?'g':'')):null).forEach(r=>{const g=r.k.includes('g'),u2=r.k[0]==='2';sv+=pill(X(r.t),X(r.e),yy,lh,g?'#F6D5D2':u2?'#F8DCC8':'#FBEBD0',g?'#C0392B':u2?'#D35400':'#E39A2D',g?'あられ':u2?'不安定':'やや不安定',g?'#8E2A20':'#8A4A10');}));
+   if(lab==='軽い雪')each((m,yy,lh)=>runs(m,q=>q.li?'1':null).forEach(r=>{const x1=X(r.t),x2=X(r.e),rr=Math.min(5,lh/2-.5);for(let x=x1+rr+1;x<=x2-rr;x+=Math.max(rr*2+4,12))sv+=`<circle class="shp" cx="${x.toFixed(1)}" cy="${(yy+lh/2).toFixed(1)}" r="${rr}" fill="#7A4FB0"/>`;}));
+   if(lab==='寒暖')each((m,yy,lh)=>runs(m,q=>q.ad?String(q.ad):null).forEach(r=>{const up=+r.k>0,x=(X(r.t)+X(r.e))/2,fs=Math.min(16,lh+4);sv+=`<rect class="shp" x="${X(r.t).toFixed(1)}" y="${yy.toFixed(1)}" width="${Math.max(2,X(r.e)-X(r.t)-1).toFixed(1)}" height="${lh.toFixed(1)}" fill="${up?'#FBE3D2':'#DCE8F7'}" rx="3"/><text class="shp" x="${x.toFixed(1)}" y="${(yy+lh/2+fs*.35).toFixed(1)}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${up?'#C8641A':'#1F5FAF'}">${up?'↑':'↓'}</text>`;}));
+   if(lab==='凍結'){const all=['actual',...LN].flatMap(m=>(I[m]||[]).map(q=>q.fz)).filter(v=>v!=null);const tk=niceTicks(0,Math.max(el*1.4,...all,1000));const top=tk[tk.length-1];const Y=v=>y+rh-2-Math.min(1,Math.max(0,v/top))*(rh-4);tk.forEach(v=>{if(!v)return;ax+=`<text x="${AXS-3}" y="${Y(v)+3.5}" font-size="9" fill="#4A5866" text-anchor="end">${v}</text>`;sv+=`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E8ED"/>`;});ax+=`<text x="2" y="${y+24}" font-size="8.5" fill="#4A5866">m</text>`;
+    [['actual',ACTC],...MODELS.map(([m,,c])=>[m,c])].forEach(([m,c])=>{const sg=segs(m);sg.forEach(z=>{if(z.q.fz!=null&&z.q.fz>el&&m!=='ecmwf'&&m!=='gfs')sv+=`<rect class="shp" x="${X(z.t).toFixed(1)}" y="${y}" width="${Math.max(1,X(z.e)-X(z.t)).toFixed(1)}" height="${rh}" fill="#F3C9A8" opacity=".45"/>`;});
+     let d='';sg.forEach((z,i)=>{if(z.q.fz==null)return;d+=(d?'L':'M')+X(z.t).toFixed(1)+' '+Y(z.q.fz).toFixed(1);});if(d)sv+=`<path class="shp" d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;});
+    sv+=`<line x1="0" x2="${W}" y1="${Y(el)}" y2="${Y(el)}" stroke="#13202B" stroke-dasharray="4 3" opacity=".7"/><text class="shp" x="${X(D.nowH)+4}" y="${Y(el)-3}" font-size="10" fill="#13202B">地点の標高 ${el}m</text>`;}
+   if(lab==='積雪層')runs('actual',q=>q.layer).forEach(r=>{const a=r.k==='あられ';sv+=pill(X(r.t),X(r.e),y+3,rh-6,a?'#F6D5D2':'#F8DCC8',a?'#C0392B':'#D35400',a?'あられ':'雨・融雪','#7A2A1A');});
+   y+=rh+GAP;});
+  const rl=[];{let yy=0;ROWS.forEach(([lab,rh])=>{rl.push({lab,y:yy,rh});yy+=rh+GAP;});}
+  STRIP_L={rows:rl,t0,I,el,name:s.name};
+  const svg=svgOpen(hh,'上空の見立て').replace('<svg ','<svg id="stripSvg" ')+sv+'</svg>';
+  return `<div class="gcard"><div class="gst gtt">上空の見立て（計算値）</div><div style="display:flex"><div class="gst gax" style="width:${AXS}px">${ax}</svg></div>${svg}</div></div>`+STRIP_HELP;};
+ const LG=`<div class="row">${MODELS.map(([,n,c])=>`<span class="leg"><i style="border-color:${c}"></i>${n}</span>`).join('')}<span class="leg"><i style="border-color:${ACTC}"></i>実績</span></div><div class="note" style="margin:-4px 0 8px">灰色の帯＝夜。横にすべらせると全グラフが一緒に動きます（15日前〜15日先）。帯のグラフは各行が上から 実績・気象庁・ECMWF・GFS</div>`;
+ let h=LG+`<div class="gsc"><div style="width:${W+AX+16}px">`;
+ if(ST.gL==='mix'){
+  h+=strip();
+ }else if(ST.gL==='sfc'){
+  const tot=MODELS.map(([m,n])=>{const x=sumIn(((g.snowfall||{})[m])||[],D.nowH,D.nowH+72*H);return x!=null?`${n} ${Math.round(x)}`:null;}).filter(Boolean).join('・');
+  const WXL=[[0,'快晴'],[1,'晴れ'],[3,'曇り'],[45,'霧'],[61,'弱い雨'],[63,'雨'],[65,'強い雨'],[71,'弱い雪'],[73,'雪'],[75,'強い雪'],[66,'着氷性の雨'],[95,'雷雨']];
+  h+=B('天気',[{label:'天気',lh:14,ln:[['実',ACTC],['気',MODELS[0][2]],['EC',MODELS[1][2]],['GFS',MODELS[2][2]]],lanes:lanesOf('weather_code',c=>c==null?null:[WXC[c]||'#ddd',1])}],WXL.map(([c,t])=>`<span class="nw">${BS(WXC[c])}${t}</span>`).join('')+'<br>左の「実・気・EC・GFS」が各段（実績・気象庁・ECMWF・GFS）。気象庁の天気は雲量・降水・気温からの推定',{lanes:[['実績',ACTC,A('weather_code')],...MODELS.map(([m,n,c])=>[n,c,((g.weather_code||{})[m])||[]])],fmt:v=>WX[v]||'—'});
+  h+=C('気温（℃）',[ACT('temperature_2m'),...ML('temperature_2m')],{ref:0,note:`${LS('#13202B','4 3',1.5)}0℃`});
+  h+=C('風速・突風（m/s）',[ACT('wind_speed_10m'),...ML('wind_speed_10m'),...ML('wind_gusts_10m',g,{dash:'2 4',w:2,sfx:' 突風'})],{min0:true,arrows:ARW('wind_direction_10m'),note:`${AS(MODELS[0][2])}風の吹いていく向き（上の段から 気象庁・ECMWF・GFS、過去は${AS(ACTC)}実績）<br>${LS(MODELS[0][2])}風速　${LS(MODELS[0][2],'2 4',2)}突風（突風は気象庁モデルになし）`});
+  const rad=s.wni.radar,rfc=s.wni.rfc||[];if(rad.length||rfc.length){const RC={雨:'#1F5FAF',みぞれ:'#7C8A96',雪:'#7A4FB0'};h+=B('雨雪レーダー・WNI（実況と予測・強さ1〜5）',[{label:'強さ',lh:60,lanes:[rad.map(([t,ty,lv])=>[t,ty?RC[ty]:null,(lv||0)/5]).concat(rfc.map(([t,ty,lv])=>[t,ty?RC[ty]+'99':null,(lv||0)/5]))]}],`<span class="nw">${BS(RC['雨'])}雨</span><span class="nw">${BS(RC['みぞれ'])}みぞれ</span><span class="nw">${BS(RC['雪'])}雪</span>棒の高さが強さ。「今」より左は実況（過去24時間）、右は予測（約30時間先まで・1時間ごと、少し薄い色）`,{lanes:[['実況・予測',ACTC,rad.concat(rfc).map(q=>[q[0],q[1]?q[1]+' 強さ'+q[2]+'/5':'降水なし'])]],fmt:v=>v});}
+  const an=s.wni.an,fc=s.wni.fc;if(an.length||fc.length){const mid=(a,i,j)=>a.filter(q=>q[i]!=null&&q[j]!=null).map(q=>[q[0],(q[i]+q[j])/2]);
+   h+=C('積雪深・WNI（cm）',[{a:mid(an,1,2),col:ACTC,n:'解析'},{a:mid(fc,1,2),col:MODELS[0][2],n:'予測'},{a:mid(an,3,4),col:ACTC,dash:'2 4',w:2,n:'解析・周辺の最大'},{a:mid(fc,3,4),col:MODELS[0][2],dash:'2 4',w:2,n:'予測・周辺の最大'}],{min0:true,note:`${LS(ACTC)}解析　${LS(MODELS[0][2])}予測　${LS(ACTC,'2 4',2)}${LS(MODELS[0][2],'2 4',2)}周辺（約0.7km）の最大。地図の色から読んだ段階の中央値`});}
+  h+=C('降雪（cm/時）',[ACT('snowfall'),...ML('snowfall')],{min0:true,note:`この先3日間の合計：${tot||'—'} cm`});
+  h+=C('降水（mm/時）',[ACT('precipitation'),...ML('precipitation')],{min0:true});
+  h+=C('凍結高度（m）',[ACT('freezing_level_height'),...ML('freezing_level_height')],{min0:true,ref:s.elev,note:`${LS('#13202B','4 3',1.5)}この地点の標高 ${s.elev}m。凍結高度は各モデルの上空（850・700・500hPa）の気温からの計算値`});
+  h+=C('湿度（%）',[ACT('relative_humidity_2m'),...ML('relative_humidity_2m')],{lo:0,hi:100});
+  const cm=ST.cm,CL=[['cloud_cover','全','#2E3A44',3],['cloud_cover_low','下層','#1F5FAF',2.5],['cloud_cover_mid','中層','#2AA198',2],['cloud_cover_high','上層','#A0A8B0',2]];
+  const cmBtns=` <span style="font-weight:500">${[['actual','実績'],...MODELS.map(([m,n])=>[m,n])].map(([m,n])=>`<button data-cm="${m}" class="minib" aria-pressed="${m===cm}">${n}</button>`).join('')}</span>`;
+  h+=C('雲量（%）',CL.map(([v,t,col,w])=>({a:cm==='actual'?A(v):(((g[v]||{})[cm])||[]),col,w,n:t})),{lo:0,hi:100,extra:cmBtns,note:CL.map(([,t,c,w])=>`<span class="nw">${LS(c,'',w)}${t}</span>`).join('')+'。表示するモデルは右上で切り替え'});
+  h+=C('視界（km・20以上は20）',ML('visibility').map(l=>({...l,a:l.a.map(([t,v])=>[t,v==null?v:Math.min(v,20)])})),{lo:0,hi:20});
+  h+=C('日射（W/m²）',[ACT('shortwave_radiation'),...ML('shortwave_radiation')],{min0:true});
+ }else if(ST.gL==='nup'){
+  const U=v=>u[v]||{};const K=(c,t)=>`<span class="nw">${BS(c)}${t}</span>`;
+  const comb=(v,m)=>m==='actual'?(U(v).actual||[]):(U(v).actual||[]).concat(U(v)[m]||[]);
+  const diff=(a,b)=>{const mb=new Map(b.map(q=>[q[0],q[1]]));return a.filter(q=>q[1]!=null&&mb.get(q[0])!=null).map(q=>[q[0],+(q[1]-mb.get(q[0])).toFixed(1)]);};
+  const DT=(m)=>m==='actual'?diff(A('temperature_850hPa',u),A('temperature_500hPa',u)):diff((U('temperature_850hPa')[m]||[]),(U('temperature_500hPa')[m]||[]));
+  const why=t=>`<div class="note" style="margin-bottom:2px"><b>何が分かる：</b>${t}</div>`;
+  h+=C('① 寒気の強さ・850hPa（約1500m）の気温（℃）',[ACT('temperature_850hPa',u),...ML('temperature_850hPa',u)],{bands:[{lo:-60,hi:-12,fill:'#C9DCF3'},{lo:-12,hi:-6,fill:'#E6EFFA'}],refs:[{v:0,l:'0℃'},{v:-6,l:'−6℃ 平地でも雪'},{v:-12,l:'−12℃ 強い寒気'}],
+   note:why(`寒気の強さ。地点（標高${s.elev}m）の気温は、この値からおよそ${(6.5*(s.elev-1500)/1000).toFixed(0)}℃低い目安。0℃以下なら${s.elev}m付近は雪のことが多い。`)+`${K('#E6EFFA','−6℃以下＝平地でも雪になる寒気')}${K('#C9DCF3','−12℃以下＝強い寒気（大雪の目安）')}`,
+   tip:{id:'n1',unit:'℃',interp:v=>{const st=Math.round(v-6.5*(s.elev-1500)/1000);return (v<=-12?'強い寒気（大雪の目安）':v<=-6?'平地でも雪になる寒気':v<=0?`寒気。${s.elev}m付近は雪`:`暖かめ。${s.elev}m付近でも雨・みぞれの可能性`)+`。地点の気温の目安 約${st}℃`;}}});
+  h+=C('② 上空の寒気・500hPa（約5500m）の気温（℃）',[ACT('temperature_500hPa',u),...ML('temperature_500hPa',u)],{bands:[{lo:-80,hi:-36,fill:'#C9DCF3'},{lo:-36,hi:-30,fill:'#E6EFFA'}],refs:[{v:-30,l:'−30℃'},{v:-36,l:'−36℃'}],
+   note:why('上空の寒気の強さ。上が冷たいほど雪雲が発達しやすく、風が弱くても里や平地で大雪になりやすい（里雪型）。')+`${K('#E6EFFA','−30℃以下＝強い寒気')}${K('#C9DCF3','−36℃以下＝非常に強い寒気')}`,
+   tip:{id:'n2',unit:'℃',interp:v=>v<=-36?'非常に強い寒気（大雪・里雪型の目安）':v<=-30?'強い寒気':'上空の寒気は弱い'}});
+  h+=C('③ 冬型の風・850hPaの風（m/s）',[ACT('wind_speed_850hPa',u),...ML('wind_speed_850hPa',u)],{min0:true,arrows:ARW('wind_direction_850hPa',u),bands:[{lo:10,hi:99,fill:'#E6EFFA'}],refs:[{v:10,l:'10m/s 山雪型の目安'}],
+   note:why('雪雲を山に吹き付ける風の強さと向き。北西の風が強いほど山の斜面で雪が強まり、稜線の風も強い。')+`${AS(MODELS[0][2])}風の吹いていく向き　${K('#E6EFFA','10m/s以上＝山雪型の目安')}`,
+   tip:{id:'n3',unit:'m/s',interp:v=>v>=10?'風が強い。山の斜面で雪が強まりやすい（山雪型）':'風は弱め'}});
+  // ④ 湿り具合の色の図
+  const hm=ST.hm||'jma',LV=['500','700','850'],RH=v=>v==null?null:v>=95?'#3E566B':v>=85?'#6F879D':v>=75?'#A9BCCD':v>=60?'#DCE6EF':null;
+  const hmBtns=` <span style="font-weight:500">${MODELS.map(([m,n])=>`<button data-hm="${m}" class="minib" aria-pressed="${m===hm}">${n}</button>`).join('')}</span>`;
+  {const RHH=26,hh=RHH*3;let ax=`<svg width="${AX}" height="${hh+16}" aria-hidden="true">`,sv=svgOpen(hh,'雪雲の厚さ').replace('<svg ','<svg class="tipc" data-id="n4" ');
+   LV.forEach((l,i)=>{ax+=`<text x="${AX-3}" y="${i*RHH+RHH/2+3.5}" font-size="10" fill="#4A5866" text-anchor="end">${l}</text>`;const a=comb('relative_humidity_'+l+'hPa',hm);
+    a.forEach(([t,v],j)=>{const c=RH(v);if(!c||t<t0||t>t1)return;const nx=j<a.length-1?Math.min(a[j+1][0],t+6*H):t+3*H;sv+=`<rect x="${X(t).toFixed(1)}" y="${i*RHH+1}" width="${Math.max(1,X(nx)-X(t)).toFixed(1)}" height="${RHH-2}" fill="${c}"/>`;});});
+   CHT.n4={heat:true,hm,rows:LV.map(l=>({l,a:comb('relative_humidity_'+l+'hPa',hm)})),RHH};
+   h+=card('④ 雪雲の厚さ・上空の湿り具合（hPa）'+hmBtns,ax+'</svg>',sv+'</svg>',why('雪雲がどの高さまであるか。色が濃いほど湿っていて雲がある。濃い色が500hPaまで届いていれば雪雲が厚く、強い降雪になりやすい。')+`${K('#DCE6EF','湿度60%以上')}${K('#A9BCCD','75%以上')}${K('#6F879D','85%以上')}${K('#3E566B','95%以上。「今」より左は実績、右は選んだモデル')}`);}
+  h+=C('⑤ 不安定さ・850hPaと500hPaの気温差（℃）',[{a:DT('actual'),col:ACTC,n:'実績'},...MODELS.map(([m,n,col])=>({a:DT(m),col,n}))],{bands:[{lo:28,hi:99,fill:'#F6D5D2'},{lo:24,hi:28,fill:'#FBEBD0'}],refs:[{v:24,l:'24℃'},{v:28,l:'28℃'}],
+   note:why('上下の空気の混ざりやすさ。差が大きいほど雪雲が背高く発達し、にわか雪やあられ、雷になりやすい。')+`${K('#FBEBD0','24℃以上＝やや不安定')}${K('#F6D5D2','28℃以上＝不安定（あられ・雷の目安）')}`,
+   tip:{id:'n5',unit:'℃',interp:v=>v>=28?'不安定。あられ・雷の可能性':v>=24?'やや不安定。にわか雪になりやすい':'安定'}});
+  h+=C('⑥ 雪質・700hPa（約3000m）の気温（℃）',[ACT('temperature_700hPa',u),...ML('temperature_700hPa',u)],{bands:[{lo:-18,hi:-12,fill:'#E4DAF2',op:.8}],refs:[{v:-12,l:'−12℃',c:'#5A3A8A'},{v:-18,l:'−18℃',c:'#5A3A8A'}],
+   note:why('雪雲の中ほどの気温。−12〜−18℃は雪の結晶が樹枝状に育ちやすく、軽い雪になりやすい温度。')+`${K('#E4DAF2','−12〜−18℃＝軽い雪ができやすい')}`,
+   tip:{id:'n6',unit:'℃',interp:v=>v<=-12&&v>=-18?'軽い雪（樹枝状の結晶）ができやすい温度':v>-12?'やや暖かい。重めの雪になりやすい':'とても冷たい。細かい雪になりやすい'}});
+  h+=C('⑦ 気圧の谷・500hPaの高さ（m）',[ACT('geopotential_height_500hPa',u),...ML('geopotential_height_500hPa',u)],{ref:5500,refIn:true,
+   note:why('天気の周期。下がっていく＝気圧の谷や寒気が近づき崩れる。上がっていく＝尾根に入り回復する。')+`${LS('#13202B','4 3',1.5)}だいたいの値 5500m`,
+   tip:{id:'n7',unit:'m',interp:v=>v<5400?'低い。気圧の谷・寒気の中':v>5650?'高い。尾根の中で天気は安定しやすい':'ふつう'}});
+ }else if(ST.gL==='ame'){
+  const st=(s.amedas||[]).filter(k=>D.amedas[k]);
+  if(!st.length)h+='<div class="gst note gnt">この地点に結びつけたアメダスはありません</div>';
+  else{const AL=v=>st.map((k,i)=>({a:D.amedas[k].series[v]||[],col:STC[i%STC.length],n:D.amedas[k].name}));
+   h+=`<div class="gst note gnt" style="margin-bottom:6px;font-weight:700">麓のアメダス（実績のみ）：${st.map((k,i)=>`${LS(STC[i%STC.length])}${esc(D.amedas[k].name)} ${D.amedas[k].elev}m`).join('　')}</div>`;
+   h+=C('アメダス 気温（℃）',AL('temperature_2m'),{ref:0});
+   h+=C('アメダス 風（m/s）',AL('wind_speed_10m'),{min0:true,arrows:st.map((k,i)=>({lab:D.amedas[k].name.slice(0,2),col:STC[i%STC.length],a:D.amedas[k].series.wind_direction_10m||[]})),note:`${AS(STC[0])}風の吹いていく向き`});
+   h+=C('アメダス 降雪（cm/時）',AL('snowfall'),{min0:true});
+   h+=C('アメダス 降水（mm/時）',AL('precipitation'),{min0:true});
+   h+=C('アメダス 積雪深（cm）',AL('snow_depth'),{min0:true});
+   h+=C('アメダス 湿度（%）',AL('relative_humidity_2m'),{lo:0,hi:100});}
+ }else{
+  const lv=ST.gL.slice(1),TYP={'850':1500,'700':3000,'500':5500}[lv];
+  h+=C(`${lv}hPa 気温（℃）`,[ACT('temperature_'+lv+'hPa',u),...ML('temperature_'+lv+'hPa',u)],lv==='850'?{refs:[{v:0,l:'0℃'},{v:-6,l:'−6℃ 平地でも雪'}],note:`${LS('#13202B','4 3',1.5)}0℃・−6℃（平地でも雪になる目安）`}:lv==='700'?{bands:[{lo:-18,hi:-12,fill:'#E4DAF2',op:.8}],note:`<span class="nw">${BS('#E4DAF2')}−12〜−18℃＝軽い雪ができやすい温度</span>`}:{refs:[{v:-30,l:'−30℃'},{v:-36,l:'−36℃'}],note:`${LS('#13202B','4 3',1.5)}−30℃・−36℃（強い寒気・非常に強い寒気）`});
+  h+=C(`${lv}hPa 風（m/s）`,[ACT('wind_speed_'+lv+'hPa',u),...ML('wind_speed_'+lv+'hPa',u)],{min0:true,arrows:ARW('wind_direction_'+lv+'hPa',u),note:`${AS(MODELS[0][2])}風の吹いていく向き（上の段から 気象庁・ECMWF・GFS、過去は${AS(ACTC)}実績）`});
+  h+=C(`${lv}hPa 湿度（%）`,[ACT('relative_humidity_'+lv+'hPa',u),...ML('relative_humidity_'+lv+'hPa',u)],{lo:0,hi:100,note:'85%以上なら、この高さに雪雲がある目安'});
+  h+=C(`${lv}hPa 高度（m）`,[ACT('geopotential_height_'+lv+'hPa',u),...ML('geopotential_height_'+lv+'hPa',u)],{ref:TYP,refIn:true,note:`${LS('#13202B','4 3',1.5)}だいたいの値 ${TYP}m。${lv}hPaになる高さ（海面から）。下がると気圧の谷・寒気が近づき天気が崩れやすく、上がると尾根に入って回復しやすい`});
+ }
+ return h+'</div></div>';
+}
+const fmtN=v=>Math.abs(v)>=100?Math.round(v):Math.round(v*10)/10;
+function bg(t0,t1,X,HT){let s='';const k0=dayKey(t0);for(let d=dayStart(k0)-DAY;d<t1;d+=DAY){const n1=d+11*H,n2=d+DAY;s+=`<rect x="${X(n1)}" y="0" width="${X(n2)-X(n1)}" height="${HT}" fill="#F2F5F8"/>`;s+=`<text x="${X(d+H*3)+2}" y="${HT+12}" font-size="10" fill="#4A5866">${fmtD(dayKey(d+3*H))}(${wdy(dayKey(d+3*H))})</text>`;}
+ const NW=Date.now()/1000;s+=`<line x1="${X(NW)}" x2="${X(NW)}" y1="0" y2="${HT}" stroke="#D0362B" stroke-width="1"/><text x="${X(NW)+3}" y="10" font-size="10" font-weight="700" fill="#D0362B">今</text>`;return s;}
+function table(s){
+ const g=s.g,u=s.u,cols=[];let t=Math.ceil((D.nowH+H)/(3*H))*3*H;while(t<=D.nowH+168*H){cols.push(t);t+=t<D.nowH+72*H?3*H:6*H;}
+ const night=t=>{const x=hh(t);return x>=18||x<=6;};
+ const at=(arr,t)=>{const q=(arr||[]).find(q=>q[0]===t);if(q)return q[1];let best=null;for(const p of arr||[]){if(Math.abs(p[0]-t)<=H)best=p[1];}return best;};
+ const prevOf=i=>i?cols[i-1]:cols[0]-3*H;
+ const ms=ST.tm==='all'?MODELS.map(m=>m[0]):[ST.tm];
+ const cell=(fn,fmt)=>cols.map((t,i)=>{const v=ms.map(m=>fn(m,t,i)).filter(x=>x!=null);if(!v.length)return '—';const a=Math.min(...v),b=Math.max(...v);return fmt(a,b);});
+ const nr=(a,b,d=0)=>{const f=x=>(x<0?'−':'')+Math.abs(+x.toFixed(d));return f(a)===f(b)?f(a):`${f(a)}〜${f(b)}`;};
+ const sum=v=>(m,t,i)=>sumIn(((g[v]||{})[m])||[],prevOf(i),t);
+ const pt=(v,src=g)=>(m,t)=>at(((src[v]||{})[m]),t);
+ const rows=[
+  ['天気',cols.map((t,i)=>{const c=ms.map(m=>{const a=vals(((g.weather_code||{})[m])||[],prevOf(i),t);return a.length?wxPick(a):null;}).filter(x=>x!=null);return c.length?wxT(wxPick(c)).replace('晴れ時々曇り','晴曇'):'—';})],
+  ['降雪 cm',cell(sum('snowfall'),(a,b)=>nr(a,b)),'snow'],
+  ['降水 mm',cell(sum('precipitation'),(a,b)=>nr(a,b,1))],
+  ['気温 ℃',cell(pt('temperature_2m'),(a,b)=>nr(a,b))],
+  ['風 m/s',cols.map((t,i)=>{const v=ms.map(m=>pt('wind_speed_10m')(m,t)).filter(x=>x!=null);const d=ms.map(m=>pt('wind_direction_10m')(m,t)).find(x=>x!=null);return v.length?DIR(d)+nr(Math.min(...v),Math.max(...v)):'—';})],
+  ['突風 m/s',cell(pt('wind_gusts_10m'),(a,b)=>nr(a,b))],
+  ['凍結高度 m',cell((m,t)=>{const a=(g.freezing_level_height||{})[m];return at(a,t)??at(a,t-3*H);},(a,b)=>{const r=x=>Math.round(x/100)*100;return r(a)===r(b)?r(a):`${r(a)}〜${r(b)}`;})],
+  ['雲 下層 %',cell(pt('cloud_cover_low'),(a,b)=>nr(a,b))],
+  ['視界 km',cell(pt('visibility'),(a,b)=>a>=20?'20+':nr(a,Math.min(b,20),b<5?1:0))],
+  ['850hPa ℃',cell(pt('temperature_850hPa',u),(a,b)=>nr(a,b))]];
+ let h=`<div class="card" style="padding:0;overflow:hidden"><div class="sc"><table class="t"><thead><tr><th>時刻</th>${cols.map(t=>`<th class="${night(t)?'n':''}">${(hh(t)<3||t===cols[0])?(()=>{const d=new Date(t*1000);return `${d.getMonth()+1}/${d.getDate()}<br>`;})():''}${hh(t)}時</th>`).join('')}</tr></thead><tbody>`;
+ rows.forEach(([l,cs,kind])=>{h+=`<tr><td>${l}</td>${cs.map((c,i)=>{let st='';if(kind==='snow'){const n=parseFloat(String(c).split('〜').pop())||0;st=n>=3?'background:var(--s2);font-weight:700':n>=1?'background:var(--s1);font-weight:700':'';}return `<td class="${night(cols[i])?'n':''}" style="${st}">${esc(c)}</td>`;}).join('')}</tr>`;});
+ h+=`</tbody></table></div></div><div class="note">「3モデル」は幅（最小–最大）。降雪・降水は前の列からの合計。3日先までは3時間、その先は6時間ごと。凍結高度は各モデルの上空の気温からの計算値。</div>`;
+ return h;
+}
+
+// ---- 天気図タブ
+const MPE=[['SfcPres','地上気圧・降水'],['Temp850','850hPa'],['Temp700','700hPa'],['Temp500','500hPa']];
+const MPN={MSM:'MSM',ECMWF:'ECMWF',GFS25:'GFS'};
+const MPB={},MPOK={};const mpBundle=b=>MPB[b]||(MPB[b]=J(b).then(d=>{MPOK[b]=1;return d;},e=>{delete MPB[b];throw e;}));
+// 過去分の天気図は量が多い（約100MB）ので自動では読み込まず、ボタンで全要素・3モデルを一括で読み込む
+// データを埋め込んだページでは、埋め込まれている過去分だけを対象にする（埋め込まれていない分は読み込めないため）
+const mpPastB=()=>{const now=Date.now()/1000;const fut=new Set((MP.items||[]).filter(x=>x.t>=now-5400).map(x=>x.b));return [...new Set((MP.items||[]).concat(MP.past||[]).filter(x=>x.t<now-5400).map(x=>x.b))].filter(b=>!fut.has(b)&&(!EMB||b in EMB));};
+let MPPAST=null;
+// 同時に6本ずつ並べて読み込む（1本ずつより速い）
+async function pool(list,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(i<list.length){const q=list[i++];try{await fn(q);}catch(_){}}}));}
+function mpPastBox(){const bs=mpPastB(),done=bs.filter(b=>MPOK[b]).length,all=bs.length&&done===bs.length;
+ if(!bs.length)return '';
+ if(all)return `<div class="note" id="mppast" style="margin-bottom:8px">過去分の天気図も読み込み済みです（圏外でも見られます。タブを閉じると消えます）。</div>`;
+ if(MPPAST)return `<div class="note" id="mppast" style="margin-bottom:8px">過去分を読み込み中… ${done}/${bs.length}</div>`;
+ if(!navigator.onLine)return `<div class="note" id="mppast" style="margin-bottom:8px">圏外のため、過去分の天気図は読み込めません。</div>`;
+ return `<div id="mppast" style="margin-bottom:10px;display:flex;align-items:center;gap:10px"><div class="note" style="margin:0;flex:1">全要素・3モデルの過去の天気図を一括で読み込みます（約100MB）。今から先の分は自動で読み込み済みです。</div><button id="mppgo" style="white-space:nowrap;align-self:flex-start">過去分を読み込む</button></div>`;}
+function mpPastWire(){const b=$('mppgo');if(b)b.onclick=()=>{if(MPPAST)return;const bs=mpPastB();
+ const upd=()=>{const x=$('mppast');if(x){x.outerHTML=mpPastBox();mpPastWire();}};
+ MPPAST=(async()=>{await pool(bs,6,q=>mpBundle(q).then(upd));MPPAST=null;upd();})();upd();};}
+// 圏外でも見られるよう、天気図は開いた時点で自動ですべて読み込む（今から先の分・全要素・3モデル）。見ている要素から順に、1つずつ
+async function mpPrefetch(){const now=Date.now()/1000;const its=(MP&&MP.items||[]).filter(x=>x.t>=now-5400);
+ const order=[ST.mpE,...MPE.map(x=>x[0]).filter(e=>e!==ST.mpE)];
+ const bs=[];order.forEach(e=>its.filter(x=>x.e===e).forEach(x=>{if(!bs.includes(x.b))bs.push(x.b);}));await pool(bs,6,mpBundle);}
+const ZM={s:1,x:0,y:0};
+const jst=t=>{const d=new Date(t*1000);return `${d.getMonth()+1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]}) ${d.getHours()}時`;};
+async function renderMap(){
+ if(!MP){$('main').innerHTML='<div class="card note">天気図を読み込み中…</div>';try{MP=await J('maps/index.json');}catch(e){$('main').innerHTML='<div class="card note">天気図のデータがまだありません</div>';return;}}
+ const models=['MSM','ECMWF','GFS25'],seen=new Set();
+ const its=(MP.items||[]).concat(MP.past||[]).filter(x=>{const k=x.m+x.e+x.t;if(x.e!==ST.mpE||!models.includes(x.m)||seen.has(k))return false;seen.add(k);return true;});
+ const times=[...new Set(its.map(x=>x.t))].sort((a,b)=>a-b);const now=Date.now()/1000;
+ if(!times.length){$('main').innerHTML=chipRow('mpe',MPE,ST.mpE)+'<div class="card note">この要素の画像がありません</div>';chipWire('mpe',k=>{ST.mpE=k;renderMap();});return;}
+ if(ST.mpT==null||!times.includes(ST.mpT))ST.mpT=times.find(t=>t>=now-5400)??times[times.length-1];
+ const T=ST.mpT,cur=its.find(q=>q.m===ST.mpM&&q.t===T);
+ const ti=times.indexOf(T);let h=mpPastBox()+chipRow('mpe',MPE,ST.mpE)+`<div id="mpl" style="text-align:center;font-size:16px;font-weight:700;margin-bottom:2px">${jst(T)}${T<now-5400?'（過去）':''}</div><div class="tstep" style="gap:14px;margin-bottom:10px"><button id="mpp" aria-label="前の時刻">◀</button><input type="range" id="mpt" class="mpr" min="0" max="${times.length-1}" step="1" value="${ti}" aria-label="時刻"><button id="mpn" aria-label="次の時刻">▶</button></div>`;
+ h+=`<div class="mpg" id="mpg">${models.map(m=>{const x=its.find(q=>q.m===m&&q.t===T);return `<button data-m="${m}" aria-pressed="${m===ST.mpM}"><div class="th"><img ${x?`data-b="${esc(x.b)}" data-k="${esc(x.k)}"`:'style="visibility:hidden"'} alt="${MPN[m]}の天気図"></div><div style="font-size:12px;font-weight:700">${MPN[m]}</div><div class="note rl" style="font-size:11px;line-height:1.3">${x?`${jst(x.init).replace(/\(.\)/,'')}の回・FT${x.ft}${x.past?'・過去':''}`:'—'}</div></button>`;}).join('')}</div>`;
+ h+=`<div class="card" style="margin-top:10px;padding:10px"><div class="hrow" style="margin-bottom:6px"><div style="font-size:15px;font-weight:700">拡大：${MPN[ST.mpM]}</div><div class="note" id="zrun">${cur?`${jst(cur.init).replace(/\(.\)/,'')}の回・FT${cur.ft}`:''}</div></div>`;
+ h+=`<div class="zm" id="zm"><img id="zimg" ${cur?`data-b="${esc(cur.b)}" data-k="${esc(cur.k)}"`:'style="visibility:hidden"'} alt="${MPN[ST.mpM]}の天気図（拡大）" draggable="false"><div class="zb"><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zre" aria-label="元の大きさ" style="font-size:11px">戻す</button></div></div>`;
+ h+=`<div class="note" style="margin-top:6px">指で広げて拡大、ドラッグで移動、ダブルタップで2倍。上の3枚をタップすると拡大するモデルが替わります。時刻を変えても拡大の位置はそのまま。</div></div>`;
+ const L=MP.latest||{};h+=`<div class="note">ウェザーニュースProの天気図。予報の回：${models.map(m=>`${MPN[m]} ${L[m]?L[m].init_jst:'—'}`).join('／')}。最新の回にまだ無い時刻は1つ前の回などで補っています。</div>`;
+ $('main').innerHTML=h;credit();chipWire('mpe',k=>{ST.mpE=k;renderMap();});mpPastWire();
+ document.querySelectorAll('img[data-b]').forEach(im=>mpBundle(im.dataset.b).then(d=>{const s=d[im.dataset.k];if(s)im.src='data:image/webp;base64,'+s;}).catch(()=>{}));
+ // スライダーを動かしている間は、画像と表示だけを差し替える（画面を作り直さないので指が離れない）
+ const setImg=(im,x)=>{if(!im)return;if(!x){im.removeAttribute('src');im.style.visibility='hidden';return;}im.style.visibility='';mpBundle(x.b).then(d=>{const s=d[x.k];if(s&&ST.mpT===x.t)im.src='data:image/webp;base64,'+s;}).catch(()=>{});};
+ const swap=t=>{ST.mpT=t;$('mpl').textContent=jst(t)+(t<now-5400?'（過去）':'');
+  [...$('mpg').children].forEach(b=>{const m=b.dataset.m,x=its.find(q=>q.m===m&&q.t===t);setImg(b.querySelector('img'),x);const r=b.querySelector('.rl');if(r)r.textContent=x?`${jst(x.init).replace(/\(.\)/,'')}の回・FT${x.ft}${x.past?'・過去':''}`:'画像なし';});
+  const c=its.find(q=>q.m===ST.mpM&&q.t===t);setImg($('zimg'),c);const zr=$('zrun');if(zr)zr.textContent=c?`${jst(c.init).replace(/\(.\)/,'')}の回・FT${c.ft}`:'この時刻の画像なし';};
+ $('mpt').addEventListener('input',e=>swap(times[+e.target.value]));
+ const step=d=>{const i=times.indexOf(ST.mpT);if(times[i+d]!=null){$('mpt').value=i+d;swap(times[i+d]);}};$('mpp').onclick=()=>step(-1);$('mpn').onclick=()=>step(1);
+ $('mpg').onclick=e=>{const b=e.target.closest('button');if(b){ST.mpM=b.dataset.m;renderMap();}};
+ zoomInit();
+}
+// 拡大の位置と倍率は、枠の幅を1とした値で持つ（時刻やモデルを替えても同じ場所を見られる）
+function zoomInit(){
+ const box=$('zm'),img=$('zimg');if(!box)return;
+ const apply=()=>{if(!img)return;const w=box.clientWidth;ZM.s=Math.max(1,Math.min(6,ZM.s));const lim=1-ZM.s;ZM.x=Math.min(0,Math.max(lim,ZM.x));ZM.y=Math.min(0,Math.max(lim,ZM.y));img.style.transform=`translate(${ZM.x*w}px,${ZM.y*w}px) scale(${ZM.s})`;};
+ const zoomAt=(f,cx,cy)=>{const w=box.clientWidth,px=cx/w,py=cy/w;const ns=Math.max(1,Math.min(6,ZM.s*f));ZM.x=px-(px-ZM.x)*ns/ZM.s;ZM.y=py-(py-ZM.y)*ns/ZM.s;ZM.s=ns;apply();};
+ apply();
+ $('zin').onclick=()=>zoomAt(1.5,box.clientWidth/2,box.clientWidth/2);$('zout').onclick=()=>zoomAt(1/1.5,box.clientWidth/2,box.clientWidth/2);$('zre').onclick=()=>{ZM.s=1;ZM.x=0;ZM.y=0;apply();};
+ const P=new Map();let last=null,lastTap=0;
+ const rel=e=>{const r=box.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+ box.addEventListener('pointerdown',e=>{if(e.target.closest('.zb'))return;box.setPointerCapture(e.pointerId);P.set(e.pointerId,rel(e));last=null;
+  const t=Date.now();if(P.size===1&&t-lastTap<300){const[x,y]=rel(e);zoomAt(ZM.s>1.5?1/ZM.s:2,x,y);}lastTap=t;});
+ box.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const prev=P.get(e.pointerId),p=rel(e);P.set(e.pointerId,p);const w=box.clientWidth;
+  if(P.size===1){ZM.x+=(p[0]-prev[0])/w;ZM.y+=(p[1]-prev[1])/w;apply();}
+  else if(P.size===2){const[a,b]=[...P.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(last){zoomAt(d/last.d,c[0],c[1]);ZM.x+=(c[0]-last.c[0])/w;ZM.y+=(c[1]-last.c[1])/w;apply();}last={d,c};}});
+ const up=e=>{P.delete(e.pointerId);last=null;};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+ box.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=rel(e);zoomAt(e.deltaY<0?1.2:1/1.2,x,y);},{passive:false});
+}
+
+// 下へスクロールすると上の見出しと下のメニューを隠し、上へ戻すと出す
+(()=>{let y0=window.scrollY,acc=0;window.addEventListener('scroll',()=>{const y=window.scrollY,dy=y-y0;y0=y;if(y<40){document.body.classList.remove('hide');acc=0;return;}acc=(Math.sign(dy)===Math.sign(acc)?acc:0)+dy;if(acc>24)document.body.classList.add('hide');else if(acc<-24)document.body.classList.remove('hide');},{passive:true});})();
+
+let STRIP_L=null;const CHT={};let CHN=0;
+const LNAME={actual:'実績',jma:'気象庁',ecmwf:'ECMWF',gfs:'GFS'};
+function stripTip(e){
+ const svg=$('stripSvg');if(!svg||!STRIP_L)return null;const r=svg.getBoundingClientRect();
+ const x=e.clientX-r.left,y=e.clientY-r.top;const row=STRIP_L.rows.find(q=>y>=q.y&&y<q.y+q.rh);if(!row)return null;
+ const t=STRIP_L.t0+x/PXH*H;const past=t<=D.nowH;const m=past?'actual':['jma','ecmwf','gfs'][Math.min(2,Math.max(0,Math.floor((y-row.y)/(row.rh/3))))];
+ const near=mm=>{let b=null,bd=3*H+1;(STRIP_L.I[mm]||[]).forEach(q=>{const d=Math.abs(q.t-t);if(d<bd){bd=d;b=q;}});return b;};
+ const q=near(m);const d=new Date(t*1000);const when=`${d.getMonth()+1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]}) ${d.getHours()}時ごろ`;
+ const head=`<b>${row.lab}</b>　${when}・${LNAME[m]}${row.lab==='凍結'||row.lab==='積雪層'?'':''}`;
+ if(!q&&row.lab!=='凍結')return head+'<br>この時刻のデータがありません。';
+ const v=(q&&q.v)||{};const n=x=>x==null?'—':Math.round(x);
+ let b='';
+ if(row.lab==='冬型'){b=q.wt?({'山雪型':'<b>山雪型</b>：850hPaの風が強く、山の斜面で雪雲が強められます。山で雪が多くなりやすい形です。','里雪型':'<b>里雪型</b>：風は弱いが上空に強い寒気があり、麓や平地でも雪が多くなりやすい形です。'}[q.wt]||'<b>弱い冬型</b>：冬型の条件には当たるが、山雪型・里雪型ほど強くない状態です。'):'冬型ではありません（850hPaの風向が西〜北北西でない、または気温が−3℃より高い）。';
+  b+=`<br>850hPa：風 ${DIR(v.dir850)} ${n(v.ws850)}m/s・気温 ${n(v.t850)}℃／500hPa：気温 ${n(v.t500)}℃`;}
+ if(row.lab==='雪雲')b=q.cl?`雪雲の上端は <b>${['','850hPa（約1500m）','700hPa（約3000m）','500hPa（約5500m）'][q.cl]}</b> まで。${q.cl>=2?'雪雲が厚く、降雪が強まりやすい目安です。':'雪雲は低く薄めです。'}`:'雪雲（十分湿った層）はありません。';
+ if(row.lab==='安定度')b=(q.st?(q.st===2?'<b>不安定</b>':'<b>やや不安定</b>'):'<b>安定</b>')+`：850hPaと500hPaの気温差 ${n(v.dT)}℃（24℃以上でやや不安定、28℃以上で不安定）。`+(q.gr?'<br><b>あられ</b>の可能性：不安定で、雪雲が700hPaより高く、降水があります。':'');
+ if(row.lab==='軽い雪')b=q.li?'<b>軽い雪</b>：雲の中に−12〜−18℃の層があり、雪が降る時間です。軽い雪になりやすい目安です。':'軽い雪の条件には当たりません。';
+ if(row.lab==='寒暖')b=q.ad?(q.ad>0?'<b>暖気</b>（↑）：850→700hPaで風向が時計回りに回っています。気温が上がりやすい状態です。':'<b>寒気</b>（↓）：850→700hPaで風向が反時計回りに回っています。気温が下がりやすい状態です。'):'暖気・寒気の目立った流れ込みはありません。';
+ if(row.lab==='凍結'){const L=past?['actual']:['jma','ecmwf','gfs'];const h2=`<b>凍結</b>　${when}`;
+  return h2+'<br>'+L.map(mm=>{const z=near(mm);return `${LNAME[mm]}：${z&&z.fz!=null?z.fz+'m':'—'}`;}).join('・')+`<br>地点の標高 ${STRIP_L.el}m。凍結高度が標高より上だと、地点は0℃以上（雨や融雪の目安）。`;}
+ if(row.lab==='積雪層'){if(!past)return `<b>積雪層</b>　${when}<br>積雪層は実績からの推定のみで、予報にはありません。`;b=q.layer?`<b>${q.layer}</b>：${q.layer==='あられ'?'あられが降った可能性がある時間です。':'雨が降った、または気温が0℃を超えた時間です。あとで冷えると硬い層になりやすい。'}`:'この時間に目立つ層の推定はありません。';}
+ return head+'<br>'+b;
+}
+function showTip(e){const html=stripTip(e);if(!html){$('tip').style.display='none';return;}showTipHtml(e,html);}
+function showTipHtml(e,html){const tip=$('tip');
+ tip.innerHTML=html+'<div class="tipx">タップで閉じる</div>';tip.style.display='block';
+ const w=Math.min(320,window.innerWidth-24);tip.style.width=w+'px';
+ tip.style.left=Math.min(Math.max(12,e.clientX-w/2),window.innerWidth-w-12)+'px';
+ const th=tip.offsetHeight;let top=e.clientY-th-14;if(top<10)top=e.clientY+18;tip.style.top=top+'px';TIPAT=Date.now();}
+let TIPAT=0,PD=null;
+const onShape=(x,y)=>{const el=document.elementFromPoint(x,y);return !!(el&&el.closest&&el.closest('.shp'));};
+// 図形の上で指を離したら（ほとんど動かしていなければ）説明を出す。iPhoneでも確実に反応するよう pointer と touch の両方を見る
+function chartTip(e,sv){const c=CHT[sv.dataset.id];if(!c)return null;const r=sv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;
+ const t=T0()+x/PXH*H;const d=new Date(t*1000);const when=`${d.getMonth()+1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]}) ${d.getHours()}時ごろ`;const whenS=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}時`;
+ const near=a=>{let b=null,bd=3*H+1;a.forEach(q=>{if(q[1]==null)return;const dd=Math.abs(q[0]-t);if(dd<bd){bd=dd;b=q;}});return b;};
+ if(c.band){const rows=c.lanes.map(([n,col,a])=>{const q=near(a);return q?`<i style="color:${col}">●</i><span class="v">${esc(c.fmt(q[1]))}</span>`:null;}).filter(Boolean);if(!rows.length)return null;cross(sv,X0(t),0);return `<b>${whenS}</b> `+rows.join('');}
+ if(c.heat){const row=c.rows[Math.floor(y/c.RHH)];if(!row)return null;
+  cross(sv,X0(t),0);return `<b>${whenS}</b> ${t<=D.nowH?'実績':LNAME[c.hm]}　`+c.rows.map(rr=>{const z=near(rr.a);return `${rr.l}：<span class="v">${z?Math.round(z[1])+'%':'—'}</span>`;}).join('');}
+ const yy=y-c.TOPA;let best=null,bd=1e9;c.lines.forEach(l=>{const q=near(l.a);if(!q)return;const dd=Math.abs(c.Y(q[1])-yy);if(dd<bd){bd=dd;best={l,q};}});
+ if(!best)return null;
+ const vals=c.lines.map(l=>{const q=near(l.a);return q?`<i style="color:${l.col}" title="${esc(l.n||'')}">${l.dash?'┅':'●'}</i><span class="v">${fmtV(q[1])}</span>`:null;}).filter(Boolean).join('');
+ cross(sv,X0(t),c.TOPA);
+ return `<b>${whenS}</b> ${vals}${esc(c.unit)}`+(c.interp?`<span class="ri">${esc(best.l.n)}：${c.interp(best.q[1])}</span>`:'');}
+const fmtV=v=>{const a=Math.abs(v);return (v<0?'−':'')+(a>=100?Math.round(a):Math.round(a*10)/10);};
+const X0=t=>(t-T0())/H*PXH;
+function cross(sv,x,top){document.querySelectorAll('.xh').forEach(e=>e.remove());const ns='http://www.w3.org/2000/svg';const l=document.createElementNS(ns,'line');l.setAttribute('class','xh');l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('y1',top||0);l.setAttribute('y2',sv.getAttribute('height')-16);l.setAttribute('stroke','#13202B');l.setAttribute('stroke-width','1');l.setAttribute('stroke-dasharray','3 2');sv.appendChild(l);}
+function wireCharts(){document.querySelectorAll('svg.tipc').forEach(sv=>{
+ sv.addEventListener('pointerdown',e=>{PD={x:e.clientX,y:e.clientY};},{passive:true});
+ sv.addEventListener('pointerup',e=>{if(PD&&Math.hypot(e.clientX-PD.x,e.clientY-PD.y)<10){const h=chartTip(e,sv);if(h)readout(sv,h);}PD=null;});
+ sv.addEventListener('touchstart',e=>{const t=e.touches[0];if(t)PD={x:t.clientX,y:t.clientY};},{passive:true});
+ sv.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(!t||Date.now()-TIPAT<400)return;if(PD&&Math.hypot(t.clientX-PD.x,t.clientY-PD.y)>=10)return;const ev={clientX:t.clientX,clientY:t.clientY};const h=chartTip(ev,sv);if(h)readout(sv,h);},{passive:true});});}
+function readout(sv,h){TIPAT=Date.now();document.querySelectorAll('.rd').forEach(r=>r.innerHTML='');const r=sv.closest('.gcard')&&sv.closest('.gcard').querySelector('.rd');if(r)r.innerHTML=h;}
+function wireStrip(){const sv=$('stripSvg');if(!sv)return;
+ sv.addEventListener('pointerdown',e=>{PD={x:e.clientX,y:e.clientY};},{passive:true});
+ sv.addEventListener('pointerup',e=>{if(PD&&Math.hypot(e.clientX-PD.x,e.clientY-PD.y)<10&&onShape(e.clientX,e.clientY))showTip(e);PD=null;});
+ sv.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(!t||Date.now()-TIPAT<400)return;if(PD&&Math.hypot(t.clientX-PD.x,t.clientY-PD.y)>=10)return;if(!onShape(t.clientX,t.clientY))return;showTip({clientX:t.clientX,clientY:t.clientY});},{passive:true});
+ sv.addEventListener('touchstart',e=>{const t=e.touches[0];if(t)PD={x:t.clientX,y:t.clientY};},{passive:true});}
+document.addEventListener('click',e=>{const tip=$('tip');if(!tip||Date.now()-TIPAT<400)return;if(e.target.closest&&(e.target.closest('#stripSvg .shp')||e.target.closest('svg.tipc')))return;tip.style.display='none';document.querySelectorAll('.xh').forEach(x=>x.remove());document.querySelectorAll('.rd').forEach(r=>r.innerHTML='');});
+window.addEventListener('scroll',()=>{const t=$('tip');if(t&&t.style.display!=='none'){t.style.display='none';}},{passive:true});
+load().then(()=>{ST.site=D.order[0];const mb=document.querySelector('#tabs [data-t="map"]');J('maps/index.json').then(x=>{if(!MP)MP=x;mb.hidden=false;$('tabs').style.gridTemplateColumns='repeat(3,1fr)';credit();mpPrefetch();}).catch(()=>{mb.hidden=true;$('tabs').style.gridTemplateColumns='repeat(2,1fr)';});render();}).catch(e=>{console.log(e);$('main').innerHTML='<div class="card note">データを読み込めませんでした。</div>';$('upd').textContent='';});
+// 電波が入ったり切れたりしても画面は作り直さず、見出しと過去分の案内だけ替える（見ている位置が飛ばないように）
+const onNet=()=>{if(!D)return;header();const x=$('mppast');if(x){x.outerHTML=mpPastBox();mpPastWire();}};window.addEventListener('online',onNet);window.addEventListener('offline',onNet);
+</script>
+</body>
+</html>
+
+</body></html>

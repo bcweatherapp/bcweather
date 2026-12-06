@@ -1,0 +1,14 @@
+{
+ "note": "任意機能の設定。見立ては初期状態で有効（利用者が「見立てをやめて」と言えば無効）。ウェザーニュースの2つの機能は、利用者がMuseとのチャットで同意したときだけ、Museがここを true にして同意日時を書き込む（docs/procedure_muse.md）。利用者が同意を取り消したら false に戻す。",
+ "mitate": {
+  "enabled": true
+ },
+ "wni_public_maps": {
+  "enabled": false,
+  "agreed_at": null
+ },
+ "wni_pro_maps": {
+  "enabled": false,
+  "agreed_at": null
+ }
+}

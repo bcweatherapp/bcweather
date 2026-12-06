@@ -1,0 +1,27 @@
+{
+ "note": "地点と麓のアメダスの設定（サンプル）。地点の追加は docs/add_site.md の手順で1件足す。lat/lon は地点の緯度経度、elev は標高(m)、amedas は麓のアメダスのキー、pref は注意報の府県予報区コード、town は注意報を見る市町村名（気象庁の地域一覧の名前）。並び順がアプリの表示順",
+ "sites": {
+  "happo": {
+   "name": "八方池",
+   "lat": 36.698,
+   "lon": 137.813,
+   "elev": 2060,
+   "amedas": ["hakuba"],
+   "pref": "200000",
+   "town": "白馬村"
+  },
+  "tanigawa": {
+   "name": "谷川岳 肩の小屋",
+   "lat": 36.833,
+   "lon": 138.928,
+   "elev": 1940,
+   "amedas": ["minakami"],
+   "pref": "100000",
+   "town": "みなかみ町"
+  }
+ },
+ "amedas": {
+  "hakuba": {"name": "白馬", "id": "48141", "prec": 48, "block": "0396", "elev": 703},
+  "minakami": {"name": "みなかみ", "id": "42091", "prec": 42, "block": "1019", "elev": 524}
+ }
+}

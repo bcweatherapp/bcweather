@@ -1,0 +1,12 @@
+{
+  "name": "bc-weather",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node pipeline/wni_pro/fetch-maps.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  },
+  "description": "ウェザーニュースProの天気図をGitHub Actionsで取得するための設定（任意・同意制）"
+}
