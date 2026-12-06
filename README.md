@@ -18,7 +18,8 @@
   - **ウェザーニュースProの天気図**：有料会員とGitHubアカウントが必要。自分の非公開リポジトリ（このリポジトリの「Use this template」で作る）の自動処理で取得します（`docs/wni_pro_maps.md`）。同意した人だけが使えます。
 
 ### 始め方
-1. 自分のMuseの新しいチャットに、`docs/start_here.md` の「始め方」のプロンプトを貼ります。Museが、必要な準備を1つずつ案内し、最後にアプリを作ります（`docs/setup_walkthrough.md`）。
+1. 自分のMuseの新しいチャットに、`docs/start_here.md` の「始め方」の1段階目のプロンプトを貼ります。Museが確認なしでアプリを作ります（ウェザーニュースの機能なし）。
+   - ウェザーニュースの機能が欲しい人は、そのあと2段階目として「WNI公開地図を追加して」「WNI天気図を追加して」と頼みます。Museが同意と準備を1つずつ案内します（`docs/setup_walkthrough.md`）。
 2. 地点はサンプルの2地点（八方池、谷川岳 肩の小屋）で始まります。「◯◯を地点に追加して」と頼むと追加できます（`docs/add_site.md`）。
 3. 以後は「更新して」「見立てて」「オフライン用も」などと頼みます（`docs/procedure_muse.md` の最初の表）。
 
@@ -41,7 +42,7 @@ docs/add_site.md        地点の追加の手順
 docs/criteria.md        計算式と判定基準
 docs/parity.md          作者のアプリとの機能の一覧と点検表
 docs/start_here.md      利用者向けのやさしい説明と始め方
-docs/setup_walkthrough.md  Museが準備を1つずつ案内する手順
+docs/setup_walkthrough.md  ウェザーニュースの機能を2段階目で追加するときの案内
 docs/wni_pro_maps.md    ウェザーニュースProの天気図のしくみと取得手順
 ```
 
