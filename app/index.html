@@ -229,7 +229,7 @@ function statusCard(){const bad=(D.sources||[]).filter(x=>!x.ok);const st=D.orde
  if(!bad.length&&!st.length)return '';
  const t=v=>v?hm(Date.parse(v)/1000):'—';
  return `<div class="card" style="border-left:4px solid var(--warn)"><div class="lbl">取得状況（${esc(hm(D.now))}の更新）</div><div class="note" style="margin-top:4px">${bad.map(x=>`${esc(x.name)}：取得できず（最後に取れたのは ${esc(t(x.last_ok))}）`).join('<br>')}${bad.length&&st.length?'<br>':''}${st.map(k=>Object.entries(D.sites[k].stale).map(([p,v])=>`${esc(D.sites[k].name)} の${esc(p)}：${esc(t(v))} 取得の前回分を表示`).join('<br>')).join('<br>')}</div></div>`;}
-// 出典：消さないこと（README「4. アプリに表示する出典」）
+// 出典：消さないこと（docs/rules.md「4. アプリに表示する出典」）
 function credit(){const m=$('main');if(!m||$('credit'))return;const d=document.createElement('div');d.id='credit';d.className='note';d.style.cssText='margin:16px 2px 0;line-height:1.6';
  d.innerHTML='予報・過去データ：<a href="https://open-meteo.com/">Open-Meteo.com</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）／数値予報モデル：気象庁、ECMWF、NOAA<br>観測データ：出典 <a href="https://www.jma.go.jp/bosai/map.html#contents=amedas">気象庁ホームページ</a>を加工して作成／注意報・警報：出典 <a href="https://www.jma.go.jp/bosai/warning/">気象庁ホームページ</a>'
   +((D&&D.hasWni)||MP?'<br>積雪深・雨雪レーダー・天気図：出典 ウェザーニュース（利用者本人の利用に限る。共有しないこと）':'')

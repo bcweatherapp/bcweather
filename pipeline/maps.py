@@ -1,7 +1,7 @@
 """ウェザーニュースPro天気図の取得結果から、アプリに載せる天気図ファイルを作る（任意機能・同意制）
 
 利用者がMuseとのチャットで同意し、options.json の wni_pro_maps.enabled が true のときだけ使う。
-画像の取得は docs/wni_pro_maps.md のとおり（利用者の非公開リポジトリの GitHub Actions：fetch-maps.mjs。Museは pipeline/wni_pro/github_maps.py で起動・受け取り）。
+画像の取得は docs/ai/wni_pro_maps.md のとおり（利用者の非公開リポジトリの GitHub Actions：fetch-maps.mjs。Museは pipeline/wni_pro/github_maps.py で起動・受け取り）。
 どちらも、次の形の manifest.json と画像を1つのフォルダに置く。
 
 manifest.json：

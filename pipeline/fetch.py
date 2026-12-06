@@ -56,7 +56,7 @@ def OM_reset():
     global OM
     if OM: OM.close()
     OM=None
-# 地点とアメダスは sites.json で決める。地点の追加はこのファイルに1件足すだけ（docs/add_site.md）
+# 地点とアメダスは sites.json で決める。地点の追加はこのファイルに1件足すだけ（docs/ai/add_site.md）
 if not os.path.exists("sites.json"): sys.exit("sites.json がありません（config/sites.json を作業フォルダに置いてください）")
 _SJ=json.load(open("sites.json"))
 SITES=_SJ["sites"]; AMEDAS=_SJ["amedas"]

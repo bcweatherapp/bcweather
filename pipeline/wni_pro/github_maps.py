@@ -1,6 +1,6 @@
 """ウェザーニュースProの天気図を、利用者本人の非公開GitHubリポジトリの自動処理（GitHub Actions）で取得して受け取る（任意・同意制）
 
-作者のアプリと同じ方法です（docs/wni_pro_maps.md）。ブラウザは使いません。
+作者のアプリと同じ方法です（docs/ai/wni_pro_maps.md）。ブラウザは使いません。
 GitHub側：利用者の非公開リポジトリで .github/workflows/fetch-maps.yml が、Secrets の WNI_ID・WNI_PASSWORD でログインして画像を取る。
 このスクリプト：その自動処理を起動し、終わるまで待ち、結果のzipを受け取って展開する。
 
@@ -24,7 +24,7 @@ LATEST = "--latest" in sys.argv
 MODE = "test" if "--test" in sys.argv else "full"
 TOKEN, REPO = os.environ.get("GITHUB_TOKEN"), os.environ.get("GH_REPO")
 if not TOKEN or not REPO:
-    sys.exit("環境変数 GITHUB_TOKEN と GH_REPO が必要です（docs/wni_pro_maps.md の準備）")
+    sys.exit("環境変数 GITHUB_TOKEN と GH_REPO が必要です（docs/ai/wni_pro_maps.md の準備）")
 API = f"https://api.github.com/repos/{REPO}"
 S = requests.Session()
 S.headers.update({"Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "bc-weather"})

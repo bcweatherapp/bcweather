@@ -1,7 +1,7 @@
 """データをアプリのページに埋め込み、1つのHTMLファイルにする（手順書2-4・2-5）
 
 使い方：python3 embed.py <site フォルダ> <app/index.html> <出力するHTML> [--maps-hours 時間]
-- --maps-hours を付けると、天気図を「今からその時間先まで」に絞る（ページが重すぎるとき。docs/wni_pro_maps.md）。
+- --maps-hours を付けると、天気図を「今からその時間先まで」に絞る（ページが重すぎるとき。docs/ai/wni_pro_maps.md）。
 - index.html の最後の <script> の直前に、window.__FILES={…} を1つ入れる。アプリのコードはそれ以外変えない。
 - 入れるもの：index.json、最後の取得から16日以内の回の実績（arc）、最新の予報（fc）、見立て（mitate/）、
   天気図の一覧（maps/index.json）と最新回のまとめファイル。過去分の天気図（maps/hist/・maps/past/）は入れない
