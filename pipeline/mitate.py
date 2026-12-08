@@ -2,7 +2,7 @@
 """見立て文の材料づくりと保存（BC気象アプリ）
 
 python3 mitate.py digest
-    pub/ にある今回の arc・fc から、地点×日（朝・昼・夜）の集計を作り out/mitate_input.json に書く。
+    pub/ にある今回の arc・fc から、地点×日（未明・午前・午後・夜）の集計を作り out/mitate_input.json に書く。
     AI（Muse）はこれを読んで見立て文を書き、pub/mitate/latest.json に保存する（形式は下の LATEST の例）。
 python3 mitate.py merge [history_prev.json]
     pub/mitate/latest.json を、前回までの履歴（前回の mitate/history.json）に重ねて pub/mitate/history.json を作る。
@@ -11,14 +11,14 @@ python3 mitate.py merge [history_prev.json]
 LATEST の例：
 {"run":"202611281752","written_at":"2026-11-28T17:58:00+09:00",
  "days":{"2026-11-28":{"overall":"…","sites":{"happo":"…","tanigawa":"…"}}, …}}
-ページの「日」は朝6時〜翌朝6時（日本時間）。キーはその日の日付。
+ページの「日」はカレンダー通り0時〜24時（日本時間）。キーはその日の日付。
 """
 import base64, gzip, json, math, os, sys, datetime as dt
 
 H, DAY = 3600, 86400
 JST = dt.timezone(dt.timedelta(hours=9))
 MODELS = ['jma', 'ecmwf', 'gfs']
-PER = [('朝', 6, 10), ('昼', 10, 15), ('夜', 15, 30)]
+PER = [('未明', 0, 6), ('午前', 6, 12), ('午後', 12, 18), ('夜', 18, 24)]
 DIRS = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東', '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西']
 WX = {0: '快晴', 1: '晴れ', 2: '晴れ時々曇り', 3: '曇り', 45: '霧', 48: '霧', 51: '霧雨', 53: '霧雨', 55: '霧雨', 56: '着氷性の霧雨', 57: '着氷性の霧雨',
       61: '雨', 63: '雨', 65: '強い雨', 66: '着氷性の雨', 67: '着氷性の雨', 71: '弱い雪', 73: '雪', 75: '強い雪', 77: '霧雪',
@@ -31,11 +31,11 @@ def load(p):
 
 
 def day_key(t):
-    return dt.datetime.fromtimestamp(t - 6 * H, JST).strftime('%Y-%m-%d')
+    return dt.datetime.fromtimestamp(t, JST).strftime('%Y-%m-%d')
 
 
 def day_start(k):
-    return int(dt.datetime.strptime(k + ' 06:00', '%Y-%m-%d %H:%M').replace(tzinfo=JST).timestamp())
+    return int(dt.datetime.strptime(k + ' 00:00', '%Y-%m-%d %H:%M').replace(tzinfo=JST).timestamp())
 
 
 def sum_in(arr, a, b):
@@ -146,7 +146,7 @@ def digest():
             a = day_start(d)
             e = {'day_total': agg(ser, a, a + DAY)}
             if i <= 3:
-                e['periods'] = {p: agg(ser, a + (h1 - 6) * H, a + (h2 - 6) * H) for p, h1, h2 in PER}
+                e['periods'] = {p: agg(ser, a + h1 * H, a + h2 * H) for p, h1, h2 in PER}
             fcw = [q for q in f_s.get('wni_snow_fc', []) if a < q[0] <= a + DAY]
             if fcw:
                 e['wni_snow_depth_end_cm'] = fcw[-1][1:3]
@@ -163,7 +163,7 @@ def digest():
         }
     out = {
         'run': fc['run'], 'fetched_at': fc['fetched_at'], 'init': fc.get('init'),
-        'day_definition': '日は朝6時〜翌朝6時（日本時間）。朝6–10時・昼10–15時・夜15–翌6時。今日のうち過ぎた時間は実績（MSMの過去値）',
+        'day_definition': '日はカレンダー通り0時〜24時（日本時間）。未明0–6時・午前6–12時・午後12–18時・夜18–24時。今日のうち過ぎた時間は実績（MSMの過去値）',
         'how_to_read': '値は3モデル（jma=気象庁MSM→GSM, ecmwf, gfs）の [最小, 最大]、1つなら同じ値。snow_cm は新雪（cm）、snow_by_model はモデル別。upper_insight の cl=雪雲の層数, st=安定度(0-2), gr=あられ, li=軽い雪, ad=寒気(-)/暖気(+), fz=凍結高度',
         'days': days, 'sites': sites,
     }

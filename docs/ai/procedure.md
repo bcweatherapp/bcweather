@@ -189,7 +189,7 @@ Museは、利用者から次の言葉で頼まれたら、この手順に従い�
   1. `python3 ../repo/pipeline/mitate.py digest` を実行し、`out/mitate_input.json` を読む（地点×日の集計。値は3モデルの[最小, 最大]）。
   2. それをもとに見立て文を書き、`pub/mitate/latest.json` に保存する。
      - 形式：`{"run":"{回}","written_at":"{今の日本時間 ISO}","days":{"YYYY-MM-DD":{"overall":"…","sites":{"{地点キー}":"…"}}}}`
-     - 日は朝6時〜翌朝6時。今日のうち過ぎた時間は実績。
+     - 日はカレンダー通り0時〜24時（時間帯は未明0–6時・午前6–12時・午後12–18時・夜18–24時）。今日のうち過ぎた時間は実績。
      - overall（全体）は1〜3文。冬型、寒気、降り方、気温の変化、視界など。
      - sites（地点ごと）は、今日〜3日後は全地点について1〜2文。それより先は空でよい。新雪の量と質、風・視界、モデルの見方が割れているときはその旨。
   3. `state/mitate_history.json` があれば work/ に写し、`python3 ../repo/pipeline/mitate.py merge mitate_history.json` を実行する（無ければ引数なし）。
