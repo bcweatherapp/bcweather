@@ -78,14 +78,14 @@ def agg(series, a, b):
         r = {'snow': sum_in(S('snowfall'), a, b), 'prec': sum_in(S('precipitation'), a, b)}
         tp = vals(S('temperature_2m'), a, b)
         r['tmin'], r['tmax'] = (min(tp), max(tp)) if tp else (None, None)
-        ws = [q for q in S('wind_speed_10m') if a < q[0] <= b and q[1] is not None]
-        if ws:
-            top = max(ws, key=lambda q: q[1])
-            r['wind'] = top[1]
-            dd = dict(S('wind_direction_10m')).get(top[0])
-            r['wdir'] = DIRS[round((dd % 360) / 22.5) % 16] if dd is not None else None
-        g = vals(S('wind_gusts_10m'), a, b)
-        r['gust'] = max(g) if g else None
+        # 風は「地上10m」と「稜線（地点の標高での上空の風）」の両方。山の上の地上10mは弱く出やすいので、稜線と合わせて読む
+        for key, sv, dv in [('wind', 'wind_speed_10m', 'wind_direction_10m'), ('ridge', 'ridge_wind_speed', 'ridge_wind_direction')]:
+            ws = [q for q in S(sv) if a < q[0] <= b and q[1] is not None]
+            if ws:
+                top = max(ws, key=lambda q: q[1])
+                r[key] = top[1]
+                dd = dict(S(dv)).get(top[0])
+                r[key + 'dir'] = DIRS[round((dd % 360) / 22.5) % 16] if dd is not None else None
         v = vals(S('visibility'), a, b)
         r['vis'] = min(v) if v else None
         fz = vals(S('freezing_level_height'), a, b)
@@ -99,10 +99,12 @@ def agg(series, a, b):
     R = lambda k: [r.get(k) for r in by.values()]
     wx = wx_pick([c for c in R('wx') if c is not None])
     top = max((r for r in by.values() if r.get('wind') is not None), key=lambda r: r['wind'], default=None)
+    rtop = max((r for r in by.values() if r.get('ridge') is not None), key=lambda r: r['ridge'], default=None)
     return {
         'snow_cm': rng(R('snow')), 'snow_by_model': {m: (round(r['snow'], 1) if r['snow'] is not None else None) for m, r in by.items()},
         'precip_mm': rng(R('prec'), 1), 'temp_c': rng(R('tmin') + R('tmax')),
-        'wind_max_ms': rng(R('wind')), 'wind_dir': top.get('wdir') if top else None, 'gust_max_ms': rng(R('gust')),
+        'surface_wind_max_ms': rng(R('wind')), 'surface_wind_dir': top.get('winddir') if top else None,
+        'ridge_wind_max_ms': rng(R('ridge')), 'ridge_wind_dir': rtop.get('ridgedir') if rtop else None,
         'freezing_level_m': rng(R('fz'), -2), 'visibility_min_km': rng(R('vis'), 1), 'cloud_low_pct': rng(R('cloud_low')),
         'weather': WX.get(wx) if wx is not None else None, 'models': list(by.keys()),
     }
@@ -163,6 +165,7 @@ def digest():
         }
     out = {
         'run': fc['run'], 'fetched_at': fc['fetched_at'], 'init': fc.get('init'),
+        'wind_note': '風は2種類：surface_wind（モデルの地上10m。山ではモデル地形が低く均されるため弱く出やすい）と ridge_wind（地点の標高での上空の風。925〜500hPaから高さで補間。稜線の風の目安）。見立てでは両方を踏まえ、稜線の強さを主に書く。値は3モデルの[最小,最大]と、最大のモデルの風向。突風の予報は使わない',
         'day_definition': '日はカレンダー通り0時〜24時（日本時間）。未明0–6時・午前6–12時・午後12–18時・夜18–24時。今日のうち過ぎた時間は実績（MSMの過去値）',
         'how_to_read': '値は3モデル（jma=気象庁MSM→GSM, ecmwf, gfs）の [最小, 最大]、1つなら同じ値。snow_cm は新雪（cm）、snow_by_model はモデル別。upper_insight の cl=雪雲の層数, st=安定度(0-2), gr=あられ, li=軽い雪, ad=寒気(-)/暖気(+), fz=凍結高度',
         'days': days, 'sites': sites,

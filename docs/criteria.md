@@ -11,7 +11,7 @@
 | 区分 | 取得元 | モデル | 備考 |
 |---|---|---|---|
 | 地上の予報 | Open-Meteo | 気象庁（jma_seamless：MSM→GSM）、ECMWF（ecmwf_ifs）、NOAA（gfs_global） | 16日先まで |
-| 上空の予報 | Open-Meteo | 気象庁（jma_msm→jma_gsm）、ECMWF（ecmwf_ifs025）、NOAA（gfs_global） | 850・700・500hPa の気温・湿度・風・高度 |
+| 上空の予報 | Open-Meteo | 気象庁（jma_msm→jma_gsm）、ECMWF（ecmwf_ifs025）、NOAA（gfs_global） | 850・700・500hPa の気温・湿度・風・高度。稜線の風の補間用に 925・900・800・600hPa の風・高度も |
 | 「実績」 | Open-Meteo | 気象庁MSMの過去15日の値 | **観測ではなく、モデルの過去の値**（山の上の推定値） |
 | 麓のアメダス | 気象庁 | — | 過去分は「過去の気象データ」の時別値、今日分は10分値の毎正時 |
 | 注意報・警報 | 気象庁 | — | 府県ごとの最新の発表から、地点の市町村の分 |

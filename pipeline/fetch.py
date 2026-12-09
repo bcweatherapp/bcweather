@@ -17,6 +17,7 @@ WNI_PUBLIC=bool((OPT.get("wni_public_maps") or {}).get("enabled"))
 # 前回までの蓄積状態（ページの index.json を state.json として置く。無ければ初回＝15日分）
 ST=json.load(open("state.json")) if os.path.exists("state.json") else {}
 AM_LAST=(ST.get("state") or {}).get("amedas_last",{})
+WNI_LAST=(ST.get("state") or {}).get("wni_last",{})  # 地点ごとに保存済みの最終時刻（積雪深の解析・雨雪レーダー）。それより前は取り直さない
 def get(name,url,params=None):
     t=time.time(); st=None
     for i in range(4):
@@ -60,8 +61,8 @@ def OM_reset():
 if not os.path.exists("sites.json"): sys.exit("sites.json がありません（config/sites.json を作業フォルダに置いてください）")
 _SJ=json.load(open("sites.json"))
 SITES=_SJ["sites"]; AMEDAS=_SJ["amedas"]
-GV="temperature_2m,relative_humidity_2m,precipitation,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,shortwave_radiation,visibility,weather_code"
-UV=",".join(f"{v}_{l}hPa" for v in ["temperature","relative_humidity","wind_speed","wind_direction","geopotential_height"] for l in [850,700,500])
+GV="temperature_2m,relative_humidity_2m,precipitation,snowfall,wind_speed_10m,wind_direction_10m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,shortwave_radiation,visibility,weather_code"
+UV=",".join(f"{v}_{l}hPa" for v in ["temperature","relative_humidity","wind_speed","wind_direction","geopotential_height"] for l in [925,900,850,800,700,600,500])  # 925〜600は稜線の風（地点の標高での上空の風）の補間に使う。3000m級の地点にも対応
 for k,s in SITES.items():
     base=dict(latitude=s["lat"],longitude=s["lon"],elevation=s["elev"],past_days=15,forecast_days=16,timezone="Asia/Tokyo",wind_speed_unit="ms")
     r=om_get(f"地上 {s['name']}",OM_URL,dict(base,hourly=GV,models="jma_seamless,ecmwf_ifs,gfs_global"))
@@ -111,6 +112,7 @@ def _wni_public():
     if r:
         for t in r.json().get("tile",[]):
             for k,s in SITES.items():
+                if not t.get("isForecast",False) and t["tm"]<=(WNI_LAST.get(k) or {}).get("snow",0): continue
                 x,y,px,py=_tile(s["lat"],s["lon"])
                 f=f"raw/wni/snow_{t['tm']}_{k}.png"
                 rr=get(f"WNI 積雪深 {k}",f"{t['d']}/9_{x}_{y}.png")
@@ -121,6 +123,7 @@ def _wni_public():
         sel=[t for t in an if t["tm"]%3600==0] + ([an[-1]] if an and an[-1]["tm"]%3600 else [])  # 1時間ごと＋最新
         for t in sel:
             for k,s in SITES.items():
+                if t["tm"]<=(WNI_LAST.get(k) or {}).get("radar",0): continue
                 x,y,px,py=_tile(s["lat"],s["lon"])
                 f=f"raw/wni/radar_{t['tm']}_{k}.png"
                 rr=get(f"WNI 雨雪レーダー {k}",f"{t['d']}/9_{x}_{y}.png")

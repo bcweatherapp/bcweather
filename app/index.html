@@ -185,7 +185,9 @@ function agg(site,a,b){
   const tp=vals(S('temperature_2m'),a,b);r.tmin=mn(tp);r.tmax=mx(tp);
   const ws=S('wind_speed_10m').filter(q=>q[0]>a&&q[0]<=b&&q[1]!=null);
   if(ws.length){const top=ws.reduce((p,q)=>q[1]>p[1]?q:p);r.wind=top[1];const dd=S('wind_direction_10m').find(q=>q[0]===top[0]);r.wdir=dd?dd[1]:null;}
-  r.gust=mx(vals(S('wind_gusts_10m'),a,b));
+  // 稜線の風（地点の標高での上空の風）
+  const rs=S('ridge_wind_speed').filter(q=>q[0]>a&&q[0]<=b&&q[1]!=null);
+  if(rs.length){const top=rs.reduce((p,q)=>q[1]>p[1]?q:p);r.ridge=top[1];const dd=S('ridge_wind_direction').find(q=>q[0]===top[0]);r.rdir=dd?dd[1]:null;}
   r.vis=mn(vals(S('visibility'),a,b));
   r.cl=avg(vals(S('cloud_cover_low'),a,b));
   r.fz=mn(vals(S('freezing_level_height'),a,b));
@@ -197,7 +199,7 @@ function agg(site,a,b){
  const R=k=>Object.values(res).map(r=>r[k]).filter(v=>v!=null);
  return {by:res,snow:[mn(R('snow')),mx(R('snow'))],prec:[mn(R('prec')),mx(R('prec'))],tmin:mn(R('tmin')),tmax:mx(R('tmax')),
   wind:[mn(R('wind')),mx(R('wind'))],wdir:(()=>{const x=Object.values(res).filter(r=>r.wind!=null).sort((p,q)=>q.wind-p.wind)[0];return x?x.wdir:null;})(),
-  gust:mx(R('gust')),vis:mn(R('vis')),cl:avg(R('cl')),fz:mn(R('fz')),wx:wxPick(Object.values(res).map(r=>r.wx).filter(v=>v!=null)),n:Object.keys(res).length};
+  ridge:[mn(R('ridge')),mx(R('ridge'))],rdir:(()=>{const x=Object.values(res).filter(r=>r.ridge!=null).sort((p,q)=>q.ridge-p.ridge)[0];return x?x.rdir:null;})(),vis:mn(R('vis')),cl:avg(R('cl')),fz:mn(R('fz')),wx:wxPick(Object.values(res).map(r=>r.wx).filter(v=>v!=null)),n:Object.keys(res).length};
 }
 function wxPick(cs){if(!cs.length)return null;const p=cs.filter(c=>c>=45);if(p.length){p.sort((a,b)=>a-b);return p[Math.floor(p.length/2)];}cs=cs.slice().sort((a,b)=>a-b);return cs[Math.floor(cs.length/2)];}
 const r0=v=>v==null?'—':Math.round(v);
@@ -264,16 +266,16 @@ function renderSum(){
  const rows=D.order.map(sk=>{const s=D.sites[sk];const t=agg(s,a,a+DAY);
   const per=i<=3?PER.map(([p,h1,h2])=>({p,v:agg(s,a+h1*H,a+h2*H)})):null;
   return {sk,s,t,per,w:warnOf(s),wn:wniOf(s,k),txt:md&&md.sites?md.sites[sk]:null};});
- const key={snow:r=>-(r.t.snow[1]??-1),wind:r=>r.t.wind[1]??99,temp:r=>r.t.tmin??99}[ST.sort];rows.sort((p,q)=>key(p)-key(q));
+ const key={snow:r=>-(r.t.snow[1]??-1),wind:r=>r.t.ridge[1]??r.t.wind[1]??99,temp:r=>r.t.tmin??99}[ST.sort];rows.sort((p,q)=>key(p)-key(q));
  let h=dayChips(k)+stc;
  h+=`<div class="card"><div class="lbl">${lab(i)}（${fmtD(k)} ${wdy(k)}）全体の見立て${MIT?`<span style="font-weight:500">・${esc(hm(Date.parse(MIT.written_at)/1000))}の回</span>`:''}</div><div class="txt">${md&&md.overall?esc(md.overall)+'<div class="note" style="margin-top:4px">AIによる参考文です。予報士の予報ではありません。</div>':'<span class="note">見立ての文章はありません（任意の機能です。Museに「見立てて」と頼むと入ります）。</span>'}</div></div>`;
  h+=`<div class="row"><span class="note">並び順</span><span class="chips" id="sortc">${[['snow','新雪の多い順'],['wind','風の弱い順'],['temp','寒い順']].map(([s,t])=>`<button data-s="${s}" aria-pressed="${s===ST.sort}">${t}</button>`).join('')}</span></div>`;
  rows.forEach((r,n)=>{const t=r.t;
   h+=`<div class="card" data-site="${esc(r.sk)}"><div class="hrow"><div class="sname"><span class="rank">${n+1}</span> ${esc(r.s.name)} <small>${esc(r.s.elev)}m</small></div><div class="w ${r.w.c}">${esc(r.w.t)}</div></div>`;
-  h+=`<div class="g4"><div class="box" style="background:var(--s1)"><div class="k">新雪 計</div><div class="v">${snowR(t.snow)}cm</div></div><div class="box"><div class="k">気温</div><div class="v">${tR(t.tmin,t.tmax)}℃</div></div><div class="box"><div class="k">風 最大</div><div class="v">${esc(DIR(t.wdir))}${rng(t.wind)}</div></div><div class="box"><div class="k">凍結高度</div><div class="v">${t.fz==null?'—':Math.round(t.fz/100)*100+'m'}</div></div></div>`;
-  if(r.per){h+=`<div class="pt"><div></div><div class="h">天気</div><div class="h">新雪</div><div class="h">気温</div><div class="h">風（突風）</div>`;
-   r.per.forEach(({p,v})=>{h+=`<div style="font-weight:700">${p}</div><div>${esc(wxT(v.wx))}${v.vis!=null&&v.vis<1?'・視界悪':''}</div><div style="font-weight:700">${snowR(v.snow)}</div><div>${tR(v.tmin,v.tmax)}</div><div>${esc(DIR(v.wdir))}${rng(v.wind)}${v.gust!=null?`（${r0(v.gust)}）`:''}</div>`;});h+='</div>';}
-  else h+=`<div class="note" style="margin-top:6px">天気 ${esc(wxT(t.wx))}・突風 ${r0(t.gust)}m/s・降水 ${rng(t.prec,'mm')}</div>`;
+  h+=`<div class="g4"><div class="box" style="background:var(--s1)"><div class="k">新雪 計</div><div class="v">${snowR(t.snow)}cm</div></div><div class="box"><div class="k">気温</div><div class="v">${tR(t.tmin,t.tmax)}℃</div></div><div class="box"><div class="k">風 最大（稜線）</div><div class="v">${esc(DIR(t.rdir))}${rng(t.ridge)}</div><div class="k">地上 ${rng(t.wind)}</div></div><div class="box"><div class="k">凍結高度</div><div class="v">${t.fz==null?'—':Math.round(t.fz/100)*100+'m'}</div></div></div>`;
+  if(r.per){h+=`<div class="pt"><div></div><div class="h">天気</div><div class="h">新雪</div><div class="h">気温</div><div class="h">風 稜線（地上）</div>`;
+   r.per.forEach(({p,v})=>{h+=`<div style="font-weight:700">${p}</div><div>${esc(wxT(v.wx))}${v.vis!=null&&v.vis<1?'・視界悪':''}</div><div style="font-weight:700">${snowR(v.snow)}</div><div>${tR(v.tmin,v.tmax)}</div><div>${esc(DIR(v.rdir))}${rng(v.ridge)}（${rng(v.wind)}）</div>`;});h+='</div>';}
+  else h+=`<div class="note" style="margin-top:6px">天気 ${esc(wxT(t.wx))}・降水 ${rng(t.prec,'mm')}</div>`;
   if(D.hasWni)h+=`<div class="g2"><div class="box"><div class="k">積雪深（WNI）</div><div>今 <b>${esc(r.wn.now)}</b> → この日の終わり ${esc(r.wn.end)}</div><div class="k">周辺の最大 ${esc(r.wn.max)}</div></div><div class="box"><div class="k">レーダー 直近3時間</div><div style="font-weight:700">${esc(r.wn.rad)}</div><div class="k">この先3時間の予測：${esc(r.wn.nxt)}</div></div></div>`;
   if(r.txt)h+=`<div class="txt" style="font-size:13px;margin-top:8px">${esc(r.txt)}</div>`;
   h+='</div>';});
@@ -293,10 +295,10 @@ function renderPast(){
  let h=dayChips(k);
  h+=`<div class="card"><div class="lbl">${fmtD(k)}（${wdy(k)}）の見立て${hd&&hd.written_at?`<span style="font-weight:500">・${esc(hm(Date.parse(hd.written_at)/1000))}の回</span>`:''}</div><div class="txt">${hd&&hd.overall?esc(hd.overall):'<span class="note">この日の見立ては保存されていません。</span>'}</div></div>`;
  D.order.forEach(sk=>{const s=D.sites[sk],g=s.g;const A=v=>(g[v]&&g[v].actual)||[];
-  const sn=sumIn(A('snowfall'),a,a+DAY),pr=sumIn(A('precipitation'),a,a+DAY),tp=vals(A('temperature_2m'),a,a+DAY),ws=vals(A('wind_speed_10m'),a,a+DAY);
+  const sn=sumIn(A('snowfall'),a,a+DAY),pr=sumIn(A('precipitation'),a,a+DAY),tp=vals(A('temperature_2m'),a,a+DAY),ws=vals(A('wind_speed_10m'),a,a+DAY),rw=vals(A('ridge_wind_speed'),a,a+DAY);
   const an=s.wni.an.filter(q=>q[0]>a&&q[0]<=a+DAY),e=an[an.length-1];
   h+=`<div class="card"><div class="sname">${esc(s.name)} <small>${esc(s.elev)}m</small></div>`;
-  h+=`<div class="g4"><div class="box" style="background:var(--s1)"><div class="k">新雪</div><div class="v">${sn==null?'—':Math.round(sn)+'cm'}</div></div><div class="box"><div class="k">気温</div><div class="v">${tp.length?tR(mn(tp),mx(tp))+'℃':'—'}</div></div><div class="box"><div class="k">風 最大</div><div class="v">${ws.length?r0(mx(ws)):'—'}</div></div><div class="box"><div class="k">降水</div><div class="v">${pr==null?'—':Math.round(pr)+'mm'}</div></div></div>`;
+  h+=`<div class="g4"><div class="box" style="background:var(--s1)"><div class="k">新雪</div><div class="v">${sn==null?'—':Math.round(sn)+'cm'}</div></div><div class="box"><div class="k">気温</div><div class="v">${tp.length?tR(mn(tp),mx(tp))+'℃':'—'}</div></div><div class="box"><div class="k">風 最大（稜線）</div><div class="v">${rw.length?r0(mx(rw)):'—'}</div><div class="k">地上 ${ws.length?r0(mx(ws)):'—'}</div></div><div class="box"><div class="k">降水</div><div class="v">${pr==null?'—':Math.round(pr)+'mm'}</div></div></div>`;
   if(D.hasWni)h+=`<div class="note" style="margin-top:6px">積雪深（WNI解析）この日の終わり ${e?`${e[1]}–${e[2]}cm（周辺の最大 ${e[3]}–${e[4]}）`:'—'}</div>`;
   if(hd&&hd.sites&&hd.sites[sk])h+=`<div class="txt" style="font-size:13px;margin-top:6px"><span class="note">見立て：</span>${esc(hd.sites[sk])}</div>`;
   h+='</div>';});
@@ -444,7 +446,8 @@ function graphs(s){
   const WXL=[[0,'快晴'],[1,'晴れ'],[3,'曇り'],[45,'霧'],[61,'弱い雨'],[63,'雨'],[65,'強い雨'],[71,'弱い雪'],[73,'雪'],[75,'強い雪'],[66,'着氷性の雨'],[95,'雷雨']];
   h+=B('天気',[{label:'天気',lh:14,ln:[['実',ACTC],['気',MODELS[0][2]],['EC',MODELS[1][2]],['GFS',MODELS[2][2]]],lanes:lanesOf('weather_code',c=>c==null?null:[WXC[c]||'#ddd',1])}],WXL.map(([c,t])=>`<span class="nw">${BS(WXC[c])}${t}</span>`).join('')+'<br>左の「実・気・EC・GFS」が各段（実績・気象庁・ECMWF・GFS）。気象庁の天気は雲量・降水・気温からの推定',{lanes:[['実績',ACTC,A('weather_code')],...MODELS.map(([m,n,c])=>[n,c,((g.weather_code||{})[m])||[]])],fmt:v=>WX[v]||'—'});
   h+=C('気温（℃）',[ACT('temperature_2m'),...ML('temperature_2m')],{ref:0,note:`${LS('#13202B','4 3',1.5)}0℃`});
-  h+=C('風速・突風（m/s）',[ACT('wind_speed_10m'),...ML('wind_speed_10m'),...ML('wind_gusts_10m',g,{dash:'2 4',w:2,sfx:' 突風'})],{min0:true,arrows:ARW('wind_direction_10m'),note:`${AS(MODELS[0][2])}風の吹いていく向き（上の段から 気象庁・ECMWF・GFS、過去は${AS(ACTC)}実績）<br>${LS(MODELS[0][2])}風速　${LS(MODELS[0][2],'2 4',2)}突風（突風は気象庁モデルになし）`});
+  // 風：稜線（地点の標高での上空の風・点線）と地上10m（実線）を同じグラフに。矢印は稜線の風向
+  h+=C('風速・稜線と地上（m/s）',[ACT('wind_speed_10m'),...ML('wind_speed_10m'),{...ACT('ridge_wind_speed'),dash:'2 4',w:2,n:'実績 稜線'},...ML('ridge_wind_speed',g,{dash:'2 4',w:2,sfx:' 稜線'})],{min0:true,arrows:ARW('ridge_wind_direction'),note:`${AS(MODELS[0][2])}稜線の風の吹いていく向き（上の段から 気象庁・ECMWF・GFS、過去は${AS(ACTC)}実績）<br>${LS(MODELS[0][2],'2 4',2)}稜線の風：地点の標高（${s.elev}m）での上空の風。上下の気圧面から高さで補間した値　${LS(MODELS[0][2])}地上の風：モデルの地上10m。山ではモデルの地形が低くならされるため弱く出やすい`});
   const rad=s.wni.radar,rfc=s.wni.rfc||[];if(rad.length||rfc.length){const RC={雨:'#1F5FAF',みぞれ:'#7C8A96',雪:'#7A4FB0'};h+=B('雨雪レーダー・WNI（実況と予測・強さ1〜5）',[{label:'強さ',lh:60,lanes:[rad.map(([t,ty,lv])=>[t,ty?RC[ty]:null,(lv||0)/5]).concat(rfc.map(([t,ty,lv])=>[t,ty?RC[ty]+'99':null,(lv||0)/5]))]}],`<span class="nw">${BS(RC['雨'])}雨</span><span class="nw">${BS(RC['みぞれ'])}みぞれ</span><span class="nw">${BS(RC['雪'])}雪</span>棒の高さが強さ。「今」より左は実況（過去24時間）、右は予測（約30時間先まで・1時間ごと、少し薄い色）`,{lanes:[['実況・予測',ACTC,rad.concat(rfc).map(q=>[q[0],q[1]?q[1]+' 強さ'+q[2]+'/5':'降水なし'])]],fmt:v=>v});}
   const an=s.wni.an,fc=s.wni.fc;if(an.length||fc.length){const mid=(a,i,j)=>a.filter(q=>q[i]!=null&&q[j]!=null).map(q=>[q[0],(q[i]+q[j])/2]);
    h+=C('積雪深・WNI（cm）',[{a:mid(an,1,2),col:ACTC,n:'解析'},{a:mid(fc,1,2),col:MODELS[0][2],n:'予測'},{a:mid(an,3,4),col:ACTC,dash:'2 4',w:2,n:'解析・周辺の最大'},{a:mid(fc,3,4),col:MODELS[0][2],dash:'2 4',w:2,n:'予測・周辺の最大'}],{min0:true,note:`${LS(ACTC)}解析　${LS(MODELS[0][2])}予測　${LS(ACTC,'2 4',2)}${LS(MODELS[0][2],'2 4',2)}周辺（約0.7km）の最大。地図の色から読んだ段階の中央値`});}
@@ -529,8 +532,8 @@ function table(s){
   ['降雪 cm',cell(sum('snowfall'),(a,b)=>nr(a,b)),'snow'],
   ['降水 mm',cell(sum('precipitation'),(a,b)=>nr(a,b,1))],
   ['気温 ℃',cell(pt('temperature_2m'),(a,b)=>nr(a,b))],
-  ['風 m/s',cols.map((t,i)=>{const v=ms.map(m=>pt('wind_speed_10m')(m,t)).filter(x=>x!=null);const d=ms.map(m=>pt('wind_direction_10m')(m,t)).find(x=>x!=null);return v.length?DIR(d)+nr(Math.min(...v),Math.max(...v)):'—';})],
-  ['突風 m/s',cell(pt('wind_gusts_10m'),(a,b)=>nr(a,b))],
+  ['風 稜線 m/s',cols.map((t,i)=>{const v=ms.map(m=>pt('ridge_wind_speed')(m,t)).filter(x=>x!=null);const d=ms.map(m=>pt('ridge_wind_direction')(m,t)).find(x=>x!=null);return v.length?DIR(d)+nr(Math.min(...v),Math.max(...v)):'—';})],
+  ['風 地上 m/s',cols.map((t,i)=>{const v=ms.map(m=>pt('wind_speed_10m')(m,t)).filter(x=>x!=null);const d=ms.map(m=>pt('wind_direction_10m')(m,t)).find(x=>x!=null);return v.length?DIR(d)+nr(Math.min(...v),Math.max(...v)):'—';})],
   ['凍結高度 m',cell((m,t)=>{const a=(g.freezing_level_height||{})[m];return at(a,t)??at(a,t-3*H);},(a,b)=>{const r=x=>Math.round(x/100)*100;return r(a)===r(b)?r(a):`${r(a)}〜${r(b)}`;})],
   ['雲 下層 %',cell(pt('cloud_cover_low'),(a,b)=>nr(a,b))],
   ['視界 km',cell(pt('visibility'),(a,b)=>a>=20?'20+':nr(a,Math.min(b,20),b<5?1:0))],

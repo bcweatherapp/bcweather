@@ -19,7 +19,9 @@ NOW = datetime.fromisoformat(D["fetched_at"]); NOWH = int(NOW.timestamp()) // 36
 RUN = NOW.strftime("%Y%m%d%H%M")
 prev = ST["runs"][-1] if ST.get("runs") else None
 CUT = (int(datetime.fromisoformat(prev["fetched_at"]).timestamp()) // 3600 * 3600 - 48 * 3600) if prev else None
-KNOWN = set((ST.get("sites") or {}).keys())  # 前回までにある地点。新しく足した地点は取れた過去（15日分）をすべて実績に残す
+KNOWN = set((ST.get("sites") or {}).keys())
+_gv = (ST.get("state") or {}).get("ground_vars")
+KNOWN_V = set(_gv) if _gv else {v for s_ in D["sites"].values() for v in s_["series"]} - {"ridge_wind_speed", "ridge_wind_direction"}  # 前回までにあった地上の要素  # 前回までにある地点。新しく足した地点は取れた過去（15日分）をすべて実績に残す
 past = lambda p, cut=CUT: [q for q in p if q[0] <= NOWH and (cut is None or q[0] > cut)]
 fut = lambda p: [q for q in p if q[0] > NOWH]
 
@@ -33,7 +35,8 @@ fc = dict(run=RUN, fetched_at=D["fetched_at"], init=D.get("init", {}), sites={})
 for k, s in D["sites"].items():
     u = U["sites"].get(k, {})
     cut = CUT if k in KNOWN or not KNOWN else None
-    g_act = {v: past(m["jma"], cut) for v, m in s["series"].items() if m.get("jma")}
+    # 前回までに無かった要素（例：稜線の風）は、取れた過去15日分をすべて実績に残す
+    g_act = {v: past(m["jma"], cut if v in KNOWN_V else None) for v, m in s["series"].items() if m.get("jma")}
     g_fc = {v: {mm: (fut(p) if mm == "jma" else p) for mm, p in m.items()} for v, m in s["series"].items()}
     u_act = {v: past(m["jma"], cut) for v, m in u.get("series", {}).items() if m.get("jma")}
     u_fc = {v: {mm: (fut(p) if mm == "jma" else p) for mm, p in m.items()} for v, m in u.get("series", {}).items()}
@@ -77,6 +80,14 @@ save_gz(fc, f"pub/fc/{RUN}.txt")
 
 # 次回の取得用の状態：観測所ごとの最終時刻
 am_last = dict((ST.get("state") or {}).get("amedas_last", {}))
+# WNI：地点ごとに保存済みの最終時刻（次回はそれより後だけ取る）
+wni_last = dict((ST.get("state") or {}).get("wni_last", {}))
+for k, s in D["sites"].items():
+    w = s.get("wni") or {}; o = dict(wni_last.get(k) or {})
+    for key, src in [("snow", "snow_an"), ("radar", "radar")]:
+        ts = [q[0] for q in w.get(src, [])]
+        if ts: o[key] = max(max(ts), o.get(key, 0))
+    wni_last[k] = o
 for k, a in D["amedas"].items():
     ts = [q[0] for p in a["series"].values() for q in p if q[1] is not None]
     if ts: am_last[k] = max(max(ts), am_last.get(k, 0))
@@ -111,7 +122,7 @@ IDX = dict(version=2, updated_at=D["fetched_at"], runs=runs,
            sites={k: dict(name=s["name"], elev=s["elev"], kind=s.get("kind"), amedas=s.get("amedas"), grid_elev=s.get("grid_elev")) for k, s in D["sites"].items()},
            amedas={k: dict(name=a["name"], elev=a["elev"]) for k, a in D["amedas"].items()} | {k: v for k, v in (ST.get("amedas") or {}).items() if k not in D["amedas"]},
            notes=D.get("notes", []), upper_notes=U.get("notes", []), params=U.get("params"), log=D["log"],
-           sources=sources, state=dict(amedas_last=am_last, sources_last=last_ok))
+           sources=sources, state=dict(amedas_last=am_last, sources_last=last_ok, wni_last=wni_last, ground_vars=sorted({v for s in D["sites"].values() for v in s["series"]})))
 json.dump(IDX, open("pub/index.json", "w"), ensure_ascii=False, separators=(",", ":"))
 open("pub/publish.txt", "w").write("\n".join([f"arc/{RUN}.txt", f"fc/{RUN}.txt", "index.json"]))
 open("pub/remove.txt", "w").write("\n".join(remove))

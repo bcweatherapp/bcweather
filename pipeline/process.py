@@ -29,7 +29,7 @@ def pts(times,arr,f,conv=None):
     return out
 def load(fn):
     h=json.load(open(fn)); hh=h["hourly"]; return [datetime.fromisoformat(t).replace(tzinfo=JST) for t in hh["time"]],hh,h
-GVARS=["temperature_2m","relative_humidity_2m","precipitation","snowfall","wind_speed_10m","wind_direction_10m","wind_gusts_10m","cloud_cover","cloud_cover_low","cloud_cover_mid","cloud_cover_high","shortwave_radiation","visibility","weather_code"]
+GVARS=["temperature_2m","relative_humidity_2m","precipitation","snowfall","wind_speed_10m","wind_direction_10m","cloud_cover","cloud_cover_low","cloud_cover_mid","cloud_cover_high","shortwave_radiation","visibility","weather_code"]
 INITJ={m:(datetime.fromtimestamp(v["init"],UTC).isoformat() if isinstance(v.get("init"),(int,float)) else None) for m,v in MM.items()}
 DATA=dict(fetched_at=M["fetched_at"],sites={},amedas={},log=M["log"],init=INITJ); UP=dict(fetched_at=M["fetched_at"],sites={})
 # ---------- 地上
@@ -55,6 +55,7 @@ def fz(T,Z):
     return None
 P=dict(winter_dir=[250,340],winter_t850=-3,yamayuki_ws=10,satoyuki_t500=-33,moist_dd=3,stab_mid=24,stab_high=28,light_t=[-18,-12],adv_deg=20,adv_ws=5,precip=0.2)
 UVARS=["temperature","relative_humidity","wind_speed","wind_direction","geopotential_height"]
+RLEV=[925,900,850,800,700,600,500]
 for k,s in M["sites"].items():
     if not os.path.exists(f"raw/upper_{k}.json"):
         DATA["sites"][k]["missing"].append("上空"); continue
@@ -103,6 +104,29 @@ for k,s in M["sites"].items():
     for m in ["ecmwf","gfs"]: ins[m]=[r for r in build(m) if r["t"]>NOWH]
     for r in ins["actual"]: r["layer"]=("あられ" if r["gr"] else None) or ("雨・融" if r["rm"] else None)
     # 凍結高度（計算値）を地上データへ：実績と3モデルの予報（どれも850・700・500hPaの気温と高度から同じ方法で計算）
+    # 稜線の風：地点の標高をはさむ上下の気圧面（925〜500hPa）の風を、その時刻の高さ（ジオポテンシャル高度）で補間する。
+    # 風は東西・南北の成分に分けて補間し、風速と風向に戻す。標高が一番下の面より低いときはその面の値、上の面より高いときは無し
+    def ridge(suf,kp):
+        out=[]
+        for i,tt in enumerate(t):
+            if not kp(tt.astimezone(UTC)): continue
+            L=[]
+            for l in RLEV:
+                ws=(h.get(f"wind_speed_{l}hPa_{suf}") or [None]*len(t))[i]; wd=(h.get(f"wind_direction_{l}hPa_{suf}") or [None]*len(t))[i]; z=(h.get(f"geopotential_height_{l}hPa_{suf}") or [None]*len(t))[i]
+                if None in (ws,wd,z): continue
+                r=math.radians(wd); L.append((z,-ws*math.sin(r),-ws*math.cos(r)))
+            if not L: continue
+            L.sort(); lo=[q for q in L if q[0]<=ELEV]; hi=[q for q in L if q[0]>ELEV]
+            if lo and hi:
+                a,b=lo[-1],hi[0]; f=(ELEV-a[0])/(b[0]-a[0]); u_=a[1]+(b[1]-a[1])*f; v_=a[2]+(b[2]-a[2])*f
+            elif hi: u_,v_=hi[0][1],hi[0][2]
+            else: continue
+            out.append([int(tt.timestamp()),round(math.hypot(u_,v_),1),round((math.degrees(math.atan2(-u_,-v_))+360)%360)])
+        return out
+    jr=ridge("jma_msm",lambda u:keep("msm_p",u)); jg=[q for q in ridge("jma_gsm",lambda u:keep("gsm_p",u)) if not jr or q[0]>jr[-1][0]]
+    RW={"jma":jr+jg,"ecmwf":ridge("ecmwf_ifs025",lambda u:keep("ecmwf025",u)),"gfs":ridge("gfs_global",lambda u:keep("gfs025",u))}
+    G["ridge_wind_speed"]={m:[[q[0],q[1]] for q in a] for m,a in RW.items()}
+    G["ridge_wind_direction"]={m:[[q[0],q[2]] for q in a] for m,a in RW.items()}
     G["freezing_level_height"]={"jma":[[r["t"],r["fz"]] for r in j],**{m:[[r["t"],r["fz"]] for r in ins[m]] for m in ["ecmwf","gfs"]}}
     UP["sites"][k]=dict(name=s["name"],elev=ELEV,heights=heights,msm_end=int(msm_end.timestamp()),series=ser,insight=ins)
 UP["params"]=P
@@ -153,7 +177,7 @@ for k,s in M["sites"].items():
 DATA["notes"]=(["積雪深（WNI）・雨雪レーダー（WNI）：ウェザーニュースの公開地図の、地点の位置の色を凡例で値に読み替えたもの。積雪深は段階の範囲（例 60〜70cm）。地点の1点の値に加え、周り約±0.7kmの最大も参考として表示、レーダーは雨・みぞれ・雪の別と強さ5段階。積雪深は観測ではなくWNIの解析・予測"] if os.path.exists("raw/wni.json") else [])+[
  "取得時点より前は実績（気象庁MSMの過去値）の1本、後は日本・ヨーロッパ・アメリカの予報の3本",
  "日本はMSM→GSM（MSM区間1時間・GSM区間6時間）。ECMWFは90時間まで1時間・144時間まで3時間・以降6時間、GFSは120時間まで1時間・以降3時間ごとの点のみ（初期時刻はOpen-Meteoのモデル情報から）",
- "突風・視程は実績なし。凍結高度は計算値（MSM→GSMの850・700・500hPaの気温から）","麓のアメダスは別グラフ（時別値、今日は10分値の毎正時）","降水量・降雪量は1時間あたり"]
+ "視程は実績なし。稜線の風は地点の標高での上空の風（925〜500hPaから高さで補間）。凍結高度は計算値（MSM→GSMの850・700・500hPaの気温から）","麓のアメダスは別グラフ（時別値、今日は10分値の毎正時）","降水量・降雪量は1時間あたり"]
 UP["notes"]=["上空は850・700・500hPa。日本はMSM（3時間ごと）→GSM（6時間ごと）、欧州はECMWF 0.25°版、米国はGFS 0.25°版",
  "見立ての帯は計算値（基準値は仮）。冬型＝850hPaの風が西〜北北西かつ−3℃以下、山雪型＝その風が10m/s以上、里雪型＝風が弱く500hPaが−33℃以下。雪雲＝湿数3℃以下の面。安定度＝850と500hPaの気温差（24℃以上やや不安定、28℃以上不安定）。あられ＝不安定かつ700hPaまで雲かつ降水あり。軽い雪＝−12〜−18℃の層が雲の中で降雪あり。暖気・寒気＝850→700hPaで風向が20°以上時計回り／反時計回り。積雪の層＝過去のあられ、または凍結高度が地点より上で降水・地点の気温0.5℃超",
  "気圧面の高さは実績期間のMSMの平均"]
